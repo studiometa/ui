@@ -1,6 +1,6 @@
 {
   "name": "@studiometa/ui-gsap",
-  "version": "2.0.0-rc.3",
+  "version": "2.0.0-rc.4",
   "description": "Vanilla js-toolkit components to animate elements declaratively with GSAP",
   "publishConfig": {
     "access": "public"

@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file. Each pull r
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.0-rc.4 - 2026-12-02
+
+### Added
+
+- **FigureGlide:** add a `FigureGlide` component that sets the `w` and `h` parameters of a League Glide URL to the rendered size of the image, rounded up to a grid of `step` (`100` by default) and not above `maxSize` (`2600` by default), with `fit` and `fm` options ([#764])
+- **@studiometa/eslint-plugin-ui:** recognize `FigureGlide` as a component of `@studiometa/ui` ([#764])
+
+[#764]: https://github.com/studiometa/ui/pull/764
+
 ## 2.0.0-rc.3 - 2026-11-18
 
 ### Dependencies
