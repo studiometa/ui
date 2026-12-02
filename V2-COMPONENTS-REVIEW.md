@@ -198,6 +198,7 @@ Rounds 9 and 10 landed together: the tree holds **956 tests across 86 files**, f
 ### figure
 
 - Figure `[ts+twig]`
+- FigureGlide `[glide]`
 - FigureShopify `[shopify]`
 - FigureTwicpics `[ts+twig]` `[twicpics]`
 

@@ -135,6 +135,10 @@ export const manifest: ComponentManifest = {
     mountStrategy: 'eager',
     load: () => import('./Figure/Figure.js').then(({ Figure }) => Figure),
   },
+  FigureGlide: {
+    mountStrategy: 'eager',
+    load: () => import('./Figure/FigureGlide.js').then(({ FigureGlide }) => FigureGlide),
+  },
   FigureShopify: {
     mountStrategy: 'eager',
     load: () => import('./Figure/FigureShopify.js').then(({ FigureShopify }) => FigureShopify),

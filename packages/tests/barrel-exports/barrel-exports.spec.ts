@@ -145,6 +145,8 @@ test('@studiometa/ui barrel export surface', () => {
       "FetchShopifySection [value]",
       "FetchShopifySectionProps [type]",
       "Figure [value]",
+      "FigureGlide [value]",
+      "FigureGlideProps [type]",
       "FigureProps [type]",
       "FigureShopify [value]",
       "FigureShopifyProps [type]",

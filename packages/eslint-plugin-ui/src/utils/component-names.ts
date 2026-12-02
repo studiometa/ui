@@ -40,6 +40,7 @@ export const UI_COMPONENT_NAMES: ReadonlySet<string> = new Set([
   'FetchShopifyPartial',
   'FetchShopifySection',
   'Figure',
+  'FigureGlide',
   'FigureShopify',
   'FigureTwicpics',
   'FigureVideo',

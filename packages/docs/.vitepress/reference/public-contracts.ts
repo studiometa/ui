@@ -431,6 +431,14 @@ export const publicContractSymbols = [
     status: 'stable',
   },
   {
+    name: 'FigureGlideProps',
+    kind: 'type',
+    package: 'npm:@studiometa/ui',
+    importPath: '@studiometa/ui',
+    href: '/reference/items/FigureGlide/js-api',
+    status: 'stable',
+  },
+  {
     name: 'FigureShopifyProps',
     kind: 'type',
     package: 'npm:@studiometa/ui',

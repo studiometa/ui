@@ -46,6 +46,7 @@ test("components exports", () => {
       "FetchShopifyPartial",
       "FetchShopifySection",
       "Figure",
+      "FigureGlide",
       "FigureShopify",
       "FigureTwicpics",
       "FigureVideo",

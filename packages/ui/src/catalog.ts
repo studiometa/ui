@@ -53,6 +53,7 @@ const components: readonly CuratedComponentMetadata[] = [
   { token: 'FetchShopifyPartial', group: 'fetch', integrations: ['shopify'] },
   { token: 'FetchShopifySection', group: 'fetch', integrations: ['shopify'] },
   { token: 'Figure', group: 'figure' },
+  { token: 'FigureGlide', group: 'figure', integrations: ['glide'] },
   { token: 'FigureShopify', group: 'figure', integrations: ['shopify'] },
   { token: 'FigureTwicpics', group: 'figure', integrations: ['twicpics'] },
   { token: 'FigureVideo', group: 'figure-video' },
