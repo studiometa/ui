@@ -598,3 +598,200 @@ describe('Dialog — the page scroll', () => {
     expect(document.documentElement.style.overflow).toBe('');
   });
 });
+
+describe('Dialog — closed by the browser', () => {
+  /** Resolve once the native `close` event, which is queued, has fired. */
+  function nativeClose(el: HTMLDialogElement): Promise<void> {
+    return new Promise((resolve) => {
+      el.addEventListener('close', function listener(event) {
+        if (!detailOf(event)) {
+          el.removeEventListener('close', listener);
+          resolve();
+        }
+      });
+    });
+  }
+
+  function renderForm(options: Parameters<typeof render>[0] = {}): HTMLDialogElement {
+    const el = render({ withTransition: false, ...options });
+    el.insertAdjacentHTML(
+      'beforeend',
+      '<form method="dialog"><button id="submit">Submit</button></form>',
+    );
+    return el;
+  }
+
+  it('gives the scroll back after a `<form method="dialog">`', async () => {
+    const el = renderForm();
+    await settle();
+    await getInstance<Dialog>(el, 'Dialog')!.open();
+
+    const closed = nativeClose(el);
+    await userEvent.click(el.querySelector('#submit')!);
+    await closed;
+
+    expect(el.open).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('gives the scroll back after a direct `el.close()`, and locks it again', async () => {
+    const el = render({ withTransition: false });
+    await settle();
+    const dialog = getInstance<Dialog>(el, 'Dialog')!;
+
+    for (let i = 0; i < 2; i += 1) {
+      await dialog.open();
+      expect(document.documentElement.style.overflow).toBe('hidden');
+
+      const closed = nativeClose(el);
+      el.close();
+      await closed;
+      expect(document.documentElement.style.overflow).toBe('');
+    }
+  });
+
+  it('does not leak the lock when it opens again before the native event', async () => {
+    const el = render({ withTransition: false });
+    await settle();
+    const dialog = getInstance<Dialog>(el, 'Dialog')!;
+    await dialog.open();
+
+    const closed = nativeClose(el);
+    el.close();
+    await dialog.open();
+    await closed;
+
+    // The late event is about the previous opening.
+    expect(el.open).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+
+    await dialog.close();
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('keeps the scroll locked when a dialog inside it closes', async () => {
+    const outer = render({ withTransition: false });
+    const inner = render({ withTransition: false });
+    outer.append(inner);
+    await settle();
+    await getInstance<Dialog>(outer, 'Dialog')!.open();
+    await getInstance<Dialog>(inner, 'Dialog')!.open();
+
+    const closed = nativeClose(inner);
+    await getInstance<Dialog>(inner, 'Dialog')!.close();
+    await closed;
+
+    expect(outer.open).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('runs the closing choreography once when `close()` closes it', async () => {
+    const el = render();
+    await settle();
+    const dialog = getInstance<Dialog>(el, 'Dialog')!;
+    const leave = vi.spyOn(dialog.transitions[0], 'leave');
+    const extension = vi.fn();
+    extend(el, 'close', extension);
+    await dialog.open();
+
+    const closed = nativeClose(el);
+    await dialog.close();
+    await closed;
+    await settle();
+
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(extension).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets the transition children, without the extendable event', async () => {
+    const el = render();
+    await settle();
+    const dialog = getInstance<Dialog>(el, 'Dialog')!;
+    const panel = el.querySelector<HTMLElement>('[data-component="Transition"]')!;
+    const extension = vi.fn();
+    extend(el, 'close', extension);
+    await dialog.open();
+
+    el.close();
+    await waitFor(() => panel.classList.contains('is-closed'));
+    expect(panel.classList.contains('is-open')).toBe(false);
+    expect(extension).not.toHaveBeenCalled();
+
+    await dialog.open();
+    expect(panel.classList.contains('is-open')).toBe(true);
+    expect(panel.classList.contains('is-closed')).toBe(false);
+  });
+
+  it('stays usable when the browser closes it during `close()`', async () => {
+    const el = render({ withTransition: false });
+    await settle();
+    const dialog = getInstance<Dialog>(el, 'Dialog')!;
+    // Like a CSS transition in a dialog that is hidden: it never ends.
+    extend(el, 'close', new Promise(() => {}));
+    await dialog.open();
+
+    const closing = dialog.close();
+    el.close();
+    await closing;
+    expect(document.documentElement.style.overflow).toBe('');
+
+    listeners.pop()!();
+    await dialog.open();
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    await dialog.close();
+    expect(el.open).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('does not close a dialog opened again during an interrupted `close()`', async () => {
+    const el = render({ withTransition: false });
+    await settle();
+    const dialog = getInstance<Dialog>(el, 'Dialog')!;
+    const gate = deferred();
+    extend(el, 'close', gate.promise);
+    await dialog.open();
+
+    const closing = dialog.close();
+    el.close();
+    await dialog.open();
+    gate.resolve();
+    await closing;
+    await settle();
+
+    expect(el.open).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+  });
+
+  it('gives the focus back in a non-modal dialog', async () => {
+    const trigger = document.createElement('button');
+    document.body.append(trigger);
+    const el = renderForm({ modal: false });
+    await settle();
+    trigger.focus();
+    await getInstance<Dialog>(el, 'Dialog')!.open();
+
+    const closed = nativeClose(el);
+    await userEvent.click(el.querySelector('#submit')!);
+    await closed;
+
+    expect(document.activeElement).toBe(trigger);
+    expect(document.documentElement.style.overflow).toBe('');
+  });
+
+  it('does not take the focus from where the page has moved it', async () => {
+    const trigger = document.createElement('button');
+    const field = document.createElement('input');
+    document.body.append(trigger, field);
+    const el = render({ modal: false, withTransition: false });
+    await settle();
+    trigger.focus();
+    await getInstance<Dialog>(el, 'Dialog')!.open();
+
+    const closed = nativeClose(el);
+    el.close();
+    field.focus();
+    await closed;
+
+    expect(document.activeElement).toBe(field);
+  });
+});
