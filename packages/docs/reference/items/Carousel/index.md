@@ -55,7 +55,7 @@ registerComponent(Carousel);
 
 ### Automatic rotation
 
-A carousel does not rotate on its own. Add a [`CarouselPlay`](./js-api#carouselplay) button — first in the tab order, inside the carousel — and it rotates on a timer that the user can stop, that hovering or focusing the carousel pauses, and that `prefers-reduced-motion` suppresses:
+A carousel does not rotate on its own. Add a [`CarouselPlay`](./js-api#carouselplay) button — first in the tab order, inside the carousel — and it rotates on a timer that the user can stop, that waits while the mouse is over the carousel, that keyboard focus or a touch pauses, and that `prefers-reduced-motion` suppresses:
 
 ```twig
 <div data-component="Carousel">
@@ -76,7 +76,7 @@ Four more controls, each on its own element, each optional:
 <div data-component="Carousel" aria-label="Product images">
   <div data-component="CarouselWrapper">…</div>
 
-  <div data-component="CarouselThumbnails">
+  <div data-component="CarouselThumbnails" role="group" aria-label="Choose an image">
     {% for image in images %}
       <button type="button" data-ref="thumbs[]">
         <img src="{{ image.thumb }}" alt="{{ image.alt }}">
@@ -84,7 +84,7 @@ Four more controls, each on its own element, each optional:
     {% endfor %}
   </div>
 
-  <div data-component="CarouselDots">
+  <div data-component="CarouselDots" role="group" aria-label="Choose a slide">
     {% for image in images %}
       <button type="button" data-ref="dots[]"></button>
     {% endfor %}
@@ -114,7 +114,7 @@ Set the [`axis`](./js-api#axis) option to `y` to scroll vertically instead of ho
 
 ## Accessibility
 
-The component implements the [WAI-ARIA carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) for a non-tabbed carousel. Two things you write, everything else is automatic.
+The component implements the [WAI-ARIA carousel pattern](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) for a non-tabbed carousel. You write the names below; the component writes the rest.
 
 ### What you write
 
@@ -129,6 +129,21 @@ The component implements the [WAI-ARIA carousel pattern](https://www.w3.org/WAI/
   <button type="button" data-component="CarouselBtn" data-option-action="prev" aria-label="Previous slide">
     {# an icon #}
   </button>
+</div>
+```
+
+**A group and a name on the dots and the thumbnails.** Write `role="group"` and an `aria-label` on the `CarouselDots` and `CarouselThumbnails` elements, so a screen reader announces what the set of buttons is for. The component does not write them.
+
+**An `aria-roledescription`, in the language of the page.** The WAI-ARIA pattern asks for one on the root and on each slide. The component does not write it, because it cannot translate it:
+
+```twig
+<div data-component="Carousel" aria-roledescription="carrousel" aria-label="Produits en vedette">
+  <div data-component="CarouselWrapper">
+    <div data-component="CarouselItem" aria-roledescription="diapositive">…</div>
+  </div>
+  <div data-component="CarouselDots" role="group" aria-label="Choisir une diapositive">
+    <button type="button" data-ref="dots[]"></button>
+  </div>
 </div>
 ```
 
@@ -149,7 +164,7 @@ The component implements the [WAI-ARIA carousel pattern](https://www.w3.org/WAI/
 
 **Off-screen slides are `inert`, not `aria-hidden`.** `aria-hidden` leaves an element fully in the tab order in both engines; `inert` removes it from the tab order and the accessibility tree. The set is computed as every slide that does not intersect the scroll track, so a layout showing two or three slides at once keeps all of them reachable — "everything but the current index" would hide a slide the user is looking at.
 
-**No `aria-roledescription`.** Neither `carousel` on the root nor `slide` on an item. The attribute is not translated by the browser or the screen reader, so an English string is read out verbatim in a French or German page — NVDA spells an unknown word letter by letter. Write it yourself, in your own language, if you want it; the component gives the root the `role` the attribute needs to be honoured, and never overwrites an attribute you wrote.
+**No `aria-roledescription`.** Neither `carousel` on the root nor `slide` on an item. The attribute is not translated by the browser or the screen reader, so an English string is read out verbatim in a French or German page — NVDA spells an unknown word letter by letter. Write it yourself, in the language of the page; the component gives the root the `role` the attribute needs to be honoured, and never overwrites an attribute you wrote.
 
 **No `aria-live` on the track**, in any form, and no `tablist`/`tab` semantics on the pickers — not on a numeric `CarouselBtn`, not on `CarouselDots`, not on `CarouselThumbnails`. Both are noisy in practice; see the [JS API notes](./js-api#carouselbtn).
 

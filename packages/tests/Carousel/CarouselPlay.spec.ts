@@ -1,4 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { cdp, userEvent } from '@vitest/browser/context';
 import { getInstance, registerComponents } from '@studiometa/js-toolkit';
 import {
   captureDiagnostics,
@@ -61,6 +62,8 @@ registerComponents(Carousel, CarouselItem, CarouselPlay, CarouselWrapper);
 
 afterEach(async () => {
   setReducedMotion(false);
+  // Park the real mouse where the fixtures are not, see `render()`.
+  await cdp().send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
   await resetDom();
 });
 
@@ -122,6 +125,36 @@ async function quiet(count = 20): Promise<void> {
 
 function hover(el: HTMLElement): void {
   el.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+}
+
+function leave(el: HTMLElement): void {
+  el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+}
+
+/**
+ * Tap an element with a real touch, so the browser sends the whole sequence —
+ * `pointerenter`, `pointerdown`, `focusin`, `click` — in its own order.
+ * The protocol counts from the top page, and the tests run in a scaled iframe.
+ */
+async function tap(el: HTMLElement): Promise<void> {
+  const frame = window.frameElement as HTMLElement;
+  const frameRect = frame.getBoundingClientRect();
+  const scale = frameRect.width / frame.offsetWidth;
+  const rect = el.getBoundingClientRect();
+  const x = frameRect.left + (rect.left + rect.width / 2) * scale;
+  const y = frameRect.top + (rect.top + rect.height / 2) * scale;
+  const clicked = new Promise((resolve) => {
+    el.addEventListener('click', resolve, { once: true });
+  });
+
+  await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  try {
+    await cdp().send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await cdp().send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await clicked;
+  } finally {
+    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
+  }
 }
 
 describe('CarouselPlay — the rotation', () => {
@@ -265,14 +298,76 @@ describe('CarouselPlay — the control', () => {
 });
 
 describe('CarouselPlay — stopping for the user', () => {
-  it('pauses on hover over the carousel, not only over the button', async () => {
-    const { el, play } = await render({ count: 3, attributes: 'data-option-delay="5"' });
+  it('holds while the mouse is over the carousel, and carries on when it leaves', async () => {
+    const { el, button, play } = await render({ count: 3, attributes: 'data-option-delay="5"' });
     expect(play.isPlaying).toBe(true);
 
     hover(el);
 
     expect(play.isPlaying).toBe(false);
-    expect(play.paused).toBe(true);
+    // Still a rotation the button stops, so the name does not flip.
+    expect(button.getAttribute('aria-label')).toBe('Stop automatic slide show');
+
+    leave(el);
+
+    expect(play.isPlaying).toBe(true);
+  });
+
+  it('stops on the first real mouse click, and stays stopped', async () => {
+    const { el, button, play } = await render({ count: 3, attributes: 'data-option-delay="5"' });
+
+    await userEvent.click(button);
+
+    expect(play.isPlaying).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Start automatic slide show');
+
+    leave(el);
+    expect(play.isPlaying).toBe(false);
+  });
+
+  it('stops on a tap, and starts again on the next one', async () => {
+    const { button, play } = await render({ count: 3, attributes: 'data-option-delay="5"' });
+
+    await tap(button);
+    expect(play.isPlaying).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Start automatic slide show');
+
+    await tap(button);
+    expect(play.isPlaying).toBe(true);
+  });
+
+  it('pauses for good when a touch lands on a slide', async () => {
+    const { el, play } = await render({ count: 3, attributes: 'data-option-delay="5"' });
+
+    await tap(el.querySelector('[data-component="CarouselItem"]') as HTMLElement);
+    await quiet();
+
+    expect(play.isPlaying).toBe(false);
+  });
+
+  it('stops on keyboard focus, and starts on Enter', async () => {
+    const { button, play } = await render({ count: 3, attributes: 'data-option-delay="5"' });
+
+    await userEvent.keyboard('{Tab}');
+    expect(document.activeElement).toBe(button);
+    expect(play.isPlaying).toBe(false);
+
+    await userEvent.keyboard('{Enter}');
+    expect(play.isPlaying).toBe(true);
+  });
+
+  it('does not carry on after a hover once the keyboard focus paused it', async () => {
+    const { el, play } = await render({
+      count: 3,
+      attributes: 'data-option-delay="5"',
+      before: '<a href="#somewhere">Link</a>',
+    });
+
+    hover(el);
+    (el.querySelector('a') as HTMLElement).focus();
+    leave(el);
+
+    expect(play.isPlaying).toBe(false);
   });
 
   it('pauses on focus entering the carousel', async () => {
@@ -288,21 +383,20 @@ describe('CarouselPlay — stopping for the user', () => {
     expect(play.isPlaying).toBe(false);
   });
 
-  it('does not resume by itself once the pointer or the focus leaves', async () => {
-    const { el, play } = await render({ count: 3, attributes: 'data-option-delay="5"' });
+  it('does not resume by itself once the focus leaves', async () => {
+    const { button, play } = await render({ count: 3, attributes: 'data-option-delay="5"' });
 
-    hover(el);
-    el.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
-    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    button.focus();
+    button.blur();
     await quiet();
 
     expect(play.isPlaying).toBe(false);
   });
 
   it('renames itself while paused', async () => {
-    const { el, button } = await render({ count: 3, attributes: 'data-option-delay="5"' });
+    const { button } = await render({ count: 3, attributes: 'data-option-delay="5"' });
 
-    hover(el);
+    button.focus();
 
     expect(button.getAttribute('aria-label')).toBe('Start automatic slide show');
   });

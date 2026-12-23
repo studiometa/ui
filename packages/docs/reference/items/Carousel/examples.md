@@ -57,7 +57,7 @@ The four controls that read the carousel's state: a continuous [`CarouselProgres
 
 ## Automatic rotation
 
-The `CarouselPlay` button rotates the carousel every three seconds. Hover the carousel or tab into it and the rotation stops — and stays stopped, because nothing should start moving under a user who is reading. The ring around the button is the inherited `timer-progress` ratio. Under `prefers-reduced-motion: reduce`, the rotation does not start at all.
+The `CarouselPlay` button rotates the carousel every three seconds. Hover the carousel and the rotation waits until the mouse leaves. Tab into it, or touch a slide, and the rotation stops — and stays stopped, because nothing should start moving under a user who is reading. The ring around the button is the inherited `timer-progress` ratio. Under `prefers-reduced-motion: reduce`, the rotation does not start at all.
 
 <PreviewPlayground
   :html="() => import('./stories/autoplay/app.twig')"
