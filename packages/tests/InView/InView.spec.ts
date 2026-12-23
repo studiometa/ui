@@ -1,6 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { Base, getInstance, registerComponents, type BaseConfig } from '@studiometa/js-toolkit';
-import { recordEvents, resetDom, settle, waitFor } from '@studiometa/js-toolkit/test';
+import {
+  Base,
+  getInstance,
+  registerComponents,
+  registerManifest,
+  type BaseConfig,
+} from '@studiometa/js-toolkit';
+import {
+  captureDiagnostics,
+  recordEvents,
+  resetDom,
+  settle,
+  waitFor,
+} from '@studiometa/js-toolkit/test';
+import { Action } from '#private/Action/Action.js';
 import { InView } from '#private/InView/InView.js';
 import { InViewOnce } from '#private/InView/InViewOnce.js';
 
@@ -190,5 +203,230 @@ describe('the strategy is per element, which the decorator never was', () => {
     el.setAttribute('style', ONSCREEN);
     await waitFor(() => getInstance(el, 'InViewEagerProbe'));
     expect((getInstance(el, 'InViewEagerProbe') as Eager | undefined)?.mounts).toBe(1);
+  });
+});
+
+describe('the components sharing the element', () => {
+  let count = 0;
+
+  /**
+   * An `Action` and a component to call, both imported through a manifest when
+   * the test decides. The imports stand for the arbitrary order in which the
+   * components of one element mount: holding one back is what makes the order
+   * certain. The names are new each time, because a name registers only once.
+   */
+  function defineLazyPair() {
+    count += 1;
+    const actionName = `LazyAction${count}`;
+    const probeName = `LazyProbe${count}`;
+
+    class LazyAction extends Action {
+      static config: BaseConfig = { name: actionName };
+    }
+    class LazyProbe extends Base {
+      static config: BaseConfig = { name: probeName };
+      calls = 0;
+      fn(): void {
+        this.calls += 1;
+      }
+    }
+
+    const action = Promise.withResolvers<typeof LazyAction>();
+    const probe = Promise.withResolvers<typeof LazyProbe>();
+    registerManifest({ [actionName]: () => action.promise, [probeName]: () => probe.promise });
+
+    return {
+      actionName,
+      probeName,
+      importAction: () => action.resolve(LazyAction),
+      importProbe: () => probe.resolve(LazyProbe),
+      callsOn: (el: Element) => getInstance<LazyProbe>(el, probeName)?.calls,
+    };
+  }
+
+  describe.each(['InView', 'InViewOnce'])('%s', (name) => {
+    it('reaches an `Action` and its target that both mount after it', async () => {
+      const pair = defineLazyPair();
+      const diagnostics = captureDiagnostics();
+
+      try {
+        const el = render(`${pair.actionName} ${name} ${pair.probeName}`, ONSCREEN, {
+          'data-on:in-view': `${pair.probeName}.fn()`,
+        });
+        await waitFor(() => getInstance(el, name)?.$isMounted);
+        expect(getInstance(el, pair.actionName)).toBeUndefined();
+
+        pair.importAction();
+        pair.importProbe();
+        await waitFor(() => pair.callsOn(el), { message: 'Expected the effect to run.' });
+        await quiet();
+
+        expect(pair.callsOn(el)).toBe(1);
+        expect(types()).toEqual(['in-view']);
+        expect(diagnostics.codes).toEqual([]);
+      } finally {
+        diagnostics.stop();
+      }
+    });
+
+    it('reaches a target that mounts after both it and the `Action`', async () => {
+      const pair = defineLazyPair();
+      const diagnostics = captureDiagnostics();
+
+      try {
+        pair.importAction();
+        const el = render(`${pair.actionName} ${name} ${pair.probeName}`, OFFSCREEN, {
+          'data-on:in-view': `${pair.probeName}.fn()`,
+        });
+        await waitFor(() => getInstance(el, pair.actionName)?.$isMounted);
+        el.setAttribute('style', ONSCREEN);
+        await waitFor(() => getInstance(el, name)?.$isMounted);
+        expect(getInstance(el, pair.probeName)).toBeUndefined();
+
+        pair.importProbe();
+        await waitFor(() => pair.callsOn(el), { message: 'Expected the effect to run.' });
+        await quiet();
+
+        expect(pair.callsOn(el)).toBe(1);
+        expect(types()).toEqual(['in-view']);
+        expect(diagnostics.codes).toEqual([]);
+      } finally {
+        diagnostics.stop();
+      }
+    });
+  });
+});
+
+describe('while the DOM has not settled', () => {
+  let count = 0;
+
+  /** Keep the DOM unsettled with an eager import that ends on `release()`. */
+  function holdSettlement() {
+    count += 1;
+    const name = `Held${count}`;
+    class Held extends Base {
+      static config: BaseConfig = { name };
+    }
+    const held = Promise.withResolvers<typeof Held>();
+    registerManifest({ [name]: () => held.promise });
+    const el = render(name, OFFSCREEN);
+
+    return async () => {
+      held.resolve(Held);
+      await waitFor(() => getInstance(el, name)?.$isMounted);
+      await quiet();
+    };
+  }
+
+  function mounted(el: Element, name: string) {
+    return waitFor(() => getInstance(el, name)?.$isMounted);
+  }
+
+  function unmounted(el: Element, name: string) {
+    return waitFor(() => getInstance(el, name)?.$isMounted === false);
+  }
+
+  it.each(['InView', 'InViewOnce'])('holds the `in-view` of %s back', async (name) => {
+    const release = holdSettlement();
+    const el = render(name, ONSCREEN);
+    await mounted(el, name);
+    await quiet();
+    expect(types()).toEqual([]);
+
+    await release();
+    expect(types()).toEqual(['in-view']);
+  });
+
+  it('emits neither event when the element leaves the viewport meanwhile', async () => {
+    const release = holdSettlement();
+    const el = render('InView', ONSCREEN);
+    await mounted(el, 'InView');
+    el.setAttribute('style', OFFSCREEN);
+    await unmounted(el, 'InView');
+
+    await release();
+    expect(types()).toEqual([]);
+
+    // The dropped crossing leaves nothing behind: the next one is complete.
+    el.setAttribute('style', ONSCREEN);
+    await waitFor(() => log.events.length > 0);
+    el.setAttribute('style', OFFSCREEN);
+    await waitFor(() => log.events.length > 1);
+    expect(types()).toEqual(['in-view', 'out-of-view']);
+  });
+
+  it('emits `in-view` once when the element leaves and comes back meanwhile', async () => {
+    const release = holdSettlement();
+    const el = render('InView', ONSCREEN);
+    await mounted(el, 'InView');
+    el.setAttribute('style', OFFSCREEN);
+    await unmounted(el, 'InView');
+    el.setAttribute('style', ONSCREEN);
+    await mounted(el, 'InView');
+
+    await release();
+    expect(types()).toEqual(['in-view']);
+  });
+
+  it.each(['InView', 'InViewOnce'])(
+    'emits nothing for %s when the element is removed meanwhile',
+    async (name) => {
+      const release = holdSettlement();
+      const el = render(name, ONSCREEN);
+      await mounted(el, name);
+      el.remove();
+      await unmounted(el, name);
+
+      await release();
+      expect(types()).toEqual([]);
+    },
+  );
+
+  it.each(['InView', 'InViewOnce'])(
+    'emits `in-view` once for %s when the element is removed and inserted again meanwhile',
+    async (name) => {
+      const release = holdSettlement();
+      const el = render(name, ONSCREEN);
+      await mounted(el, name);
+      el.remove();
+      await unmounted(el, name);
+      document.body.append(el);
+      await mounted(el, name);
+
+      await release();
+      expect(types()).toEqual(['in-view']);
+    },
+  );
+
+  it('still emits the `in-view` of an InViewOnce that has left the viewport', async () => {
+    const release = holdSettlement();
+    const el = render('InViewOnce', ONSCREEN);
+    await mounted(el, 'InViewOnce');
+    el.setAttribute('style', OFFSCREEN);
+
+    await release();
+    expect(types()).toEqual(['in-view']);
+  });
+});
+
+describe('a remount after the event', () => {
+  it.each([
+    ['InView', ['in-view', 'out-of-view', 'in-view']],
+    ['InViewOnce', ['in-view', 'in-view']],
+  ])('starts a new cycle for %s', async (name, expected) => {
+    const el = render(name, ONSCREEN);
+    await waitFor(() => log.events.length > 0);
+
+    // `out-of-view` is emitted on the detached element, out of reach of the
+    // recorder on `document`.
+    const detached: string[] = [];
+    el.addEventListener('out-of-view', () => detached.push('out-of-view'));
+    el.remove();
+    await waitFor(() => getInstance(el, name)?.$isMounted === false);
+    document.body.append(el);
+    await waitFor(() => log.events.length > 1);
+    await quiet();
+
+    expect([types()[0], ...detached, ...types().slice(1)]).toEqual(expected);
   });
 });
