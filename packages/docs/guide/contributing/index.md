@@ -120,7 +120,7 @@ Do not write the pull-request number: the release adds it. A pull-request that c
 
 ## Publishing a new version
 
-Each merge into `1.x` releases a new 1.x version with the `release` workflow (`.github/workflows/publish.yml`). The workflow runs the tests, then computes the version from the `.changelog/` fragments: a breaking entry (`⚠️`) gives a major version, an `Added` entry a minor version and other entries a patch version. It folds the fragments into `CHANGELOG.md`, updates the version number of all packages and of `composer.json`, commits and tags the release, creates a release on GitHub and publishes the `@studiometa/ui` packages to NPM with the `latest` tag. The [Packagist package](https://packagist.org/packages/studiometa/ui) will be updated with the latest tag as well. A merge without a fragment releases nothing.
+Each merge into `1.x` releases a new 1.x version with the `release` workflow (`.github/workflows/publish.yml`). The workflow runs the tests, then computes the version from the `.changelog/` fragments: a breaking entry (`⚠️`) gives a major version, an `Added` entry a minor version and other entries a patch version. It folds the fragments into `CHANGELOG.md`, updates the version number of all packages and of `composer.json`, commits and tags the release, creates a release on GitHub and publishes the `@studiometa/ui` packages to NPM with the `latest-1.x` tag: the 2.x line owns `latest`. The [Packagist package](https://packagist.org/packages/studiometa/ui) will be updated with the latest tag as well. A merge without a fragment releases nothing.
 
 To force a bump, for example a major version without a breaking entry, run the workflow in the [Actions tab](https://github.com/studiometa/ui/actions/workflows/publish.yml) or with the GitHub CLI:
 
@@ -132,4 +132,4 @@ To release prereleases, add a `.changelog/prerelease` file with one identifier, 
 
 NPM publishes the packages with [trusted publishing](https://docs.npmjs.com/trusted-publishers), so the workflow uses no NPM token. When the publication fails, use "Re-run failed jobs" on the workflow run: the packages that NPM already has are skipped and the others are published.
 
-The `main` branch releases the 2.x line on each merge into `main`, on the NPM `next` tag. Merge `1.x` into `main` after the `release` workflow of `1.x` has finished: the fragments of `1.x` that are not released yet would otherwise also go into the next 2.x release.
+The `main` branch releases the 2.x line on each merge into `main`, on the NPM `latest` tag. Merge `1.x` into `main` after the `release` workflow of `1.x` has finished: the fragments of `1.x` that are not released yet would otherwise also go into the next 2.x release.

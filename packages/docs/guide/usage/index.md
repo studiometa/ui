@@ -4,7 +4,7 @@ This page is a quickstart for rendering markup and registering behavior. Read th
 
 ## Registering components
 
-Import the components your page uses and register them with [`registerComponent`](https://js-toolkit.studiometa.dev/api/helpers/registerComponent.html) or `registerComponents`:
+Import the components your page uses and register them with [`registerComponent`](https://js-toolkit-v3.studiometa.dev/api/helpers/registerComponent.html) or `registerComponents`:
 
 ```js
 import { registerComponents } from '@studiometa/js-toolkit';

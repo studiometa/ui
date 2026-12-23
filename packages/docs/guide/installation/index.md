@@ -16,13 +16,13 @@ If you cannot run a bundler â€” a content site, a prototype, or a CMS template â
 Install the JavaScript package with NPM:
 
 ```bash
-npm install @studiometa/ui
+npm install @studiometa/ui@1
 ```
 
 Install the Twig and PHP parts with Composer:
 
 ```bash
-composer require studiometa/ui
+composer require studiometa/ui:^1.0
 ```
 
 The package is a Composer plugin that automatically fetches icons from the [Iconify API](https://iconify.design/) when you run `composer install` or `composer update`. You will need to allow the plugin:

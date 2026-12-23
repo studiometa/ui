@@ -10,7 +10,7 @@ ESLint plugin to help developers discover and use components from [@studiometa/u
 ## Installation
 
 ```bash
-npm install --save-dev @studiometa/eslint-plugin-ui
+npm install --save-dev @studiometa/eslint-plugin-ui@1
 ```
 
 ## Configuration

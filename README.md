@@ -13,13 +13,13 @@
 Install the latest version via NPM:
 
 ```bash
-npm install @studiometa/ui
+npm install @studiometa/ui@1
 ```
 
 If you need the Twig templates as well, install the Twig extension via Composer and load it in your application:
 
 ```bash
-composer require studiometa/ui
+composer require studiometa/ui:^1.0
 ```
 
 ## Usage

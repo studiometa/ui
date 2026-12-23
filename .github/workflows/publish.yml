@@ -104,9 +104,9 @@ jobs:
       contents: read
       id-token: write
     env:
-      # The 1.x line owns `latest`. Its prereleases go to `next-1.x`, because
-      # the main branch (2.x line) owns `next`.
-      DIST_TAG: ${{ needs.release.outputs.prerelease == 'true' && 'next-1.x' || 'latest' }}
+      # The main branch (2.x line) owns `latest` and `next`: a 1.x release must
+      # not take them back.
+      DIST_TAG: ${{ needs.release.outputs.prerelease == 'true' && 'next-1.x' || 'latest-1.x' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:

@@ -5,7 +5,7 @@
 ## Installation
 
 ```bash
-npm install --save-dev @studiometa/eslint-plugin-ui
+npm install --save-dev @studiometa/eslint-plugin-ui@1
 ```
 
 ## Configuration
