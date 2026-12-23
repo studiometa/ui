@@ -4,6 +4,16 @@ All notable changes to this project will be documented in this file. Each pull r
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.2 - 2026-12-23
+
+### Fixed
+
+- **Timer, TimerProgress, CarouselPlay, Toast:** emit the `timer-start` of an automatic start once the DOM has settled, so an `Action` on the same element no longer misses it; the countdown still starts on mount, and `timer-start` still comes before the other events ([#771])
+- **Sticky:** read the position of the sentinel on mount, so an instance that mounts on a page that is already scrolled is sticky at once instead of after the next crossing ([#772])
+
+[#771]: https://github.com/studiometa/ui/pull/771
+[#772]: https://github.com/studiometa/ui/pull/772
+
 ## 2.0.1 - 2026-12-23
 
 ### Fixed
