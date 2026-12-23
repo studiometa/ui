@@ -5,7 +5,7 @@ import type { ChildrenCollection, ExtendableDetail, KeyProps } from '@studiometa
 import { Transition, type Transitionable } from '../Transition/Transition.js';
 import { ViewTransition } from '../ViewTransition/ViewTransition.js';
 import { Sheet } from '../Sheet/Sheet.js';
-import type { Menu } from '../Menu/Menu.js';
+import { onEscape } from '@studiometa/js-toolkit/utils/onEscape';
 import { saveActiveElement } from '@studiometa/js-toolkit/utils/saveActiveElement';
 import { trapFocus } from '@studiometa/js-toolkit/utils/trapFocus';
 import { untrapFocus } from '@studiometa/js-toolkit/utils/untrapFocus';
@@ -77,6 +77,13 @@ export class Dialog extends withKey(Base)<DialogProps> {
   __releaseScroll: (() => void) | null = null;
 
   /**
+   * Takes this dialog out of the shared Escape order. Idempotent, like the
+   * release of the scroll.
+   * @private
+   */
+  __releaseEscape: (() => void) | null = null;
+
+  /**
    * Whether `open()` ran and nothing has cleaned up after it yet.
    * @private
    */
@@ -126,56 +133,20 @@ export class Dialog extends withKey(Base)<DialogProps> {
     return this.$el.open;
   }
 
-  /**
-   * Whether the focus is trapped by hand: a modal dialog gets the trap natively.
-   * @private
-   */
-  get __isTrapping(): boolean {
-    return this.$el.open && !this.$options.modal && this.$options.trapFocus;
+  /** Trap the tabulation by hand: a modal dialog gets the trap natively. */
+  keyed({ event, isDown }: KeyProps): void {
+    if (!event || !isDown || this.$options.modal || !this.$options.trapFocus || !this.$el.open) {
+      return;
+    }
+    trapFocus(this.$el, event);
   }
 
   /**
-   * Trap the tabulation by hand, and give the user the way out that goes with
-   * it: `show()` has no Escape handling, unlike `showModal()`.
-   */
-  keyed({ event, isDown, ESC }: KeyProps): void {
-    if (!event || !isDown || !this.__isTrapping) {
-      return;
-    }
-
-    if (!ESC) {
-      trapFocus(this.$el, event);
-      return;
-    }
-
-    if (event.defaultPrevented || this.__isEscapeForAnother()) {
-      return;
-    }
-
-    // One press closes one thing: this also keeps the platform from cancelling
-    // a modal dialog around this one.
-    event.preventDefault();
-    void this.close();
-  }
-
-  /**
-   * Whether something in front of this dialog closes on the same Escape: a
-   * modal dialog on top of it, or a trapping dialog or an open `Menu` inside it.
+   * Route native cancellation through `close()` so cleanup and transitions run.
    *
-   * The key is global, so every dialog receives it, in no guaranteed order.
-   * Nothing has closed yet at this point: a dialog stays `open` until its
-   * choreography ends and a `Menu` waits for the key to be released.
-   * @private
+   * Escape gets here through `__requestClose()`. The browser still sends its own
+   * event for the requests that have no key, like the back gesture on Android.
    */
-  __isEscapeForAnother(): boolean {
-    return (
-      [...document.querySelectorAll('dialog:modal')].some((el) => !el.contains(this.$el)) ||
-      this.$query<Dialog>('Dialog').some((dialog) => dialog.__isTrapping) ||
-      this.$query<Menu>('Menu').some((menu) => menu.menuList?.isOpen)
-    );
-  }
-
-  /** Route native cancellation through `close()` so cleanup and transitions run. */
   onCancel(event: Event): void {
     event.preventDefault();
     void this.close();
@@ -200,6 +171,15 @@ export class Dialog extends withKey(Base)<DialogProps> {
       this.$el.show();
     }
 
+    // A non-modal dialog that does not trap the focus is a part of the page like
+    // any other: the user can leave it, and Escape may be for something else.
+    if (this.$options.modal || this.$options.trapFocus) {
+      this.__releaseEscape = onEscape(
+        () => this.__requestClose(),
+        () => this.$el.open,
+      );
+    }
+
     if (this.$options.scrollLock) {
       this.__releaseScroll = lockScroll();
     }
@@ -221,6 +201,9 @@ export class Dialog extends withKey(Base)<DialogProps> {
     if (!this.$el.open) {
       return;
     }
+
+    // From here the next press is for the surface behind this one.
+    this.__releaseEscape?.();
 
     if (!this.__closing) {
       const closing = this.__close().finally(() => {
@@ -245,6 +228,10 @@ export class Dialog extends withKey(Base)<DialogProps> {
    * @private
    */
   async __close(): Promise<void> {
+    if (this.$options.modal) {
+      window.addEventListener('keydown', this.__keepClosing);
+    }
+
     let isAbandoned = false;
     const abandoned = new Promise<void>((resolve) => {
       this.__abandonClosing = () => {
@@ -274,6 +261,37 @@ export class Dialog extends withKey(Base)<DialogProps> {
 
     this.__cleanUp();
   }
+
+  /**
+   * Close on Escape, the way the browser asks a modal dialog to close.
+   *
+   * The shared order takes the key, so the browser does not send its `cancel`
+   * event. A listener on that event, or a subclass that overrides `onCancel()`
+   * to stay open, must still get it.
+   * @private
+   */
+  __requestClose(): void {
+    if (this.$options.modal) {
+      this.$el.dispatchEvent(new Event('cancel', { cancelable: true }));
+    } else {
+      void this.close();
+    }
+  }
+
+  /**
+   * Stop Escape from cutting the closing choreography short.
+   *
+   * This dialog has left the shared order but is still painted, so the browser
+   * would close it at once on another press or on the repeats of a held key. On
+   * the window, after the shared order on the document: another surface can
+   * still take the key.
+   * @private
+   */
+  __keepClosing = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && this.__closing && this.$el.open) {
+      event.preventDefault();
+    }
+  };
 
   /**
    * Clean up when the browser has closed the dialog without `close()`: a
@@ -322,6 +340,9 @@ export class Dialog extends withKey(Base)<DialogProps> {
   __cleanUp(): void {
     this.__needsCleanUp = false;
     this.$el.removeEventListener('close', this.__onNativeClose);
+    window.removeEventListener('keydown', this.__keepClosing);
+    this.__releaseEscape?.();
+    this.__releaseEscape = null;
     this.__releaseScroll?.();
     this.__releaseScroll = null;
   }

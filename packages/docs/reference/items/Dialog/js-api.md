@@ -49,21 +49,30 @@ Lock the scroll on the document element while the dialog is open by toggling `do
 
 ## Closing with Esc
 
-| `modal` | `trapFocus` | <kbd>Esc</kbd>                                                                        |
-| ------- | ----------- | ------------------------------------------------------------------------------------- |
-| `true`  | —           | The browser fires its native `cancel` event, which the component turns into `close()` |
-| `false` | `true`      | The component calls `close()`                                                         |
-| `false` | `false`     | Nothing                                                                               |
+| `modal` | `trapFocus` | <kbd>Esc</kbd>                                                                                                     |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------ |
+| `true`  | —           | The component dispatches a `cancel` event on the element, as the browser does, and turns this event into `close()` |
+| `false` | `true`      | The component calls `close()`                                                                                      |
+| `false` | `false`     | Nothing                                                                                                            |
 
-Both `close()` paths run the leave transitions and the extendable `close` event, then restore the focus.
+Both `close()` paths run the leave transitions and the extendable `close` event, then restore the focus. Another press does not cut the leave transitions of a modal dialog short.
 
 A non-modal dialog that does not trap the focus is a part of the page like any other: the user can leave it with <kbd>Tab</kbd>, and <kbd>Esc</kbd> may be meant for something else. Call `close()` from your own listener if it should close too.
 
-On the non-modal path, one press closes one thing. The dialog ignores <kbd>Esc</kbd> when:
+To keep a modal dialog open on <kbd>Esc</kbd>, override `onCancel()` in a subclass. The browser also sends `cancel` for close requests that have no key, for example the back gesture on Android.
 
-- a modal dialog is open on top of it, or a dialog inside it closes on the same key;
-- a [`Menu`](/reference/items/Menu/) inside it is open: the first press closes the menu, the next one the dialog;
-- a listener has called `preventDefault()` on the `keydown` event. Do this in a widget of your own that uses <kbd>Esc</kbd> inside the dialog.
+### One press closes one surface
+
+The dialog uses [`onEscape()`](https://js-toolkit.studiometa.dev/utils/escape.html) from `@studiometa/js-toolkit`, like [`Menu`](/reference/items/Menu/). All open surfaces share one order, and a press closes only the last one that was opened with `open()`:
+
+- a `Menu` opened inside a dialog closes first, and the dialog on the next press;
+- a dialog opened over a `Menu` or over another dialog closes alone.
+
+Your own surfaces can join this order: call `onEscape()` when they open. A widget inside the dialog that uses <kbd>Esc</kbd> for itself calls `preventDefault()` on the `keydown` event, and then nothing closes.
+
+::: warning The order is the opening order
+A menu that is already open inside a dialog before this dialog opens is behind it, and closes after it.
+:::
 
 ## When the browser closes the dialog
 
@@ -71,7 +80,7 @@ Some closes do not go through `close()`:
 
 - a `<form method="dialog">` inside the dialog is submitted;
 - a script calls the native `dialog.close()` on the element;
-- the browser forces a close request. Chromium does this on <kbd>Esc</kbd> when the user has not interacted with the page since the dialog opened: its `cancel` event cannot be prevented.
+- the browser forces a close request. Chromium does this when the user has not interacted with the page since the dialog opened: its `cancel` event cannot be prevented.
 
 The component then cleans up when the native `close` event arrives: it unlocks the scroll, releases the focus trap, and calls `leave()` on the transition children so that the next `open()` can enter them again. The browser restores the focus.
 

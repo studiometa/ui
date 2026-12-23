@@ -83,7 +83,7 @@ dialog::backdrop {
 The `Dialog` class has no refs and adds no event listeners of its own. Every interaction is wired declaratively with [`Action`](/reference/items/Action/):
 
 - **Open / close / toggle**: call the methods on the `Dialog` target: `Dialog(#id)->target.open()`, `.close()`, `.toggle()`.
-- **<kbd>Esc</kbd>**: the `<dialog>` fires a native `cancel` event. `data-on:cancel.prevent="Dialog.close()"` runs your animated close instead of the instant native one. Omit it and the browser closes the dialog instantly (no leave transition). A non-modal dialog has no `cancel` event: it closes on <kbd>Esc</kbd> by itself when it traps the focus, see [Closing with Esc](./js-api.md#closing-with-esc).
+- **<kbd>Esc</kbd>**: a modal `<dialog>` gets a `cancel` event, which the component turns into your animated close. `data-on:cancel.prevent="Dialog.close()"` says the same in the markup. A non-modal dialog has no `cancel` event: it closes on <kbd>Esc</kbd> by itself when it traps the focus. When several surfaces are open, one press closes only the last opened one, see [Closing with Esc](./js-api.md#closing-with-esc).
 - **Click outside**: `data-on:click="event.target === $el && Dialog.close()"` closes when the click lands on the dialog host itself; in the backdrop-element pattern above the backdrop handles it directly with its own `Action`.
 
 Any trigger you omit falls back to the platform behavior.

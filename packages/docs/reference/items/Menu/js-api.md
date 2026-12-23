@@ -32,10 +32,12 @@ Open or close the menu first `MenuList` child.
 | Key                                   | Action                                                                        |
 | ------------------------------------- | ----------------------------------------------------------------------------- |
 | <kbd>Enter</kbd> / <kbd>Space</kbd>   | Open or close the menu of the focused `MenuBtn`. `Enter` only in `hover` mode |
-| <kbd>Escape</kbd>                     | Close the innermost open level only. Press it again to close its parent       |
+| <kbd>Escape</kbd>                     | Close the last opened level only. Press it again to close its parent          |
 | <kbd>Tab</kbd> / <kbd>Shift+Tab</kbd> | Move through the open menu, and close it when the focus goes out of it        |
 
 <kbd>Tab</kbd> keeps the menu open while the focus moves between its button, its list and its nested menus. A nested menu closes when the focus goes back to the list of its parent, which stays open. The focus is never pulled back.
+
+<kbd>Escape</kbd> acts when the key goes down. The menu uses [`onEscape()`](https://js-toolkit.studiometa.dev/utils/escape.html) from `@studiometa/js-toolkit`, like [`Dialog`](/reference/items/Dialog/): all open surfaces share one order, and a press closes only the last one that was opened. An open menu inside a dialog closes before the dialog. When two independent menus are open, only the last opened one closes.
 
 Only a focus moved by <kbd>Tab</kbd> closes the menu. A click outside closes it in `click` mode, and a script that moves the focus calls `close()` itself. In `hover` mode, a menu under the pointer stays open until the pointer leaves it.
 
