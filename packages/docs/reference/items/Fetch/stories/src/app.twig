@@ -18,13 +18,14 @@
 
   {#
     The panel is neither a link nor a form, so `Fetch` reads the URL from the `src` option.
-    `InViewOnce` emits `in-view` once when the panel is scrolled into view, and the sibling
-    `Action` calls the no-argument `Fetch.fetch()`, which fetches `src` and swaps `#lazy` in place.
+    `data-mount="visible"` mounts the components once the panel is scrolled into view, and `Action`
+    then calls the no-argument `Fetch.fetch()`, which fetches `src` and swaps `#lazy` in place.
   #}
   <div
-    data-component="Action InViewOnce Fetch"
+    data-component="Action Fetch"
+    data-mount="visible"
     data-option-src="{{ twig_toolkit_url('/api/').withQueryParameter('content', lazy_content).withQueryParameter('wait', 1) }}"
-    data-on:in-view="Fetch.fetch()"
+    data-on:mounted="Fetch.fetch()"
     class="mx-auto w-full max-w-xl">
     <div id="lazy" class="rounded border border-dashed border-zinc-300 p-6 text-center text-zinc-500">
       Loading…

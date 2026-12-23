@@ -27,7 +27,7 @@ Intercepting clicks on links, displaying a loader and updating the targets' cont
 
 ## Fetch from any element
 
-A link or a form gives `Fetch` its destination. Any other element requests the endpoint of the [`src` option](./js-api.md#src) when [`fetch()`](./js-api.md#fetch-destination-string-url) is called. In the following example the panel is a `<div>`: it combines `Fetch` with the [`InViewOnce`](../InViewOnce/index.md) and [`Action`](../Action/index.md) components, so its content is loaded the first time it scrolls into view, with a bare `Fetch.fetch()` call.
+A link or a form gives `Fetch` its destination. Any other element requests the endpoint of the [`src` option](./js-api.md#src) when [`fetch()`](./js-api.md#fetch-destination-string-url) is called. In the following example the panel is a `<div>`: it combines `Fetch` with the [`Action`](../Action/index.md) component and `data-mount="visible"`, so its content is loaded the first time it scrolls into view, with a bare `Fetch.fetch()` call.
 
 <llm-exclude>
 <PreviewPlayground
