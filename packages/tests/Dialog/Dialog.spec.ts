@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { getInstance, registerComponent, type ExtendableDetail } from '@studiometa/js-toolkit';
-import { captureDiagnostics, resetDom, settle } from '@studiometa/js-toolkit/test';
+import { captureDiagnostics, resetDom, settle, waitFor } from '@studiometa/js-toolkit/test';
 import { Transition } from '#private/Transition/Transition.js';
 import { Dialog } from '#private/Dialog/Dialog.js';
 
@@ -174,6 +175,23 @@ describe('Dialog', () => {
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', cancelable: true }));
     expect(document.activeElement).toBe(last);
+  });
+});
+
+describe('Dialog — the keyboard', () => {
+  it('closes on Escape and returns the focus to the element that had it', async () => {
+    const trigger = document.createElement('button');
+    document.body.append(trigger);
+    const el = render({ withTransition: false });
+    await settle();
+    trigger.focus();
+    await getInstance<Dialog>(el, 'Dialog')!.open();
+    expect(el.contains(document.activeElement)).toBe(true);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => !el.open);
+
+    expect(document.activeElement).toBe(trigger);
   });
 });
 
