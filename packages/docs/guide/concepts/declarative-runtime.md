@@ -4,7 +4,7 @@ JavaScript components are registered in an application entry point and mounted f
 
 ## Register components
 
-Use [`registerComponent`](https://js-toolkit.studiometa.dev/api/helpers/registerComponent.html) for one component or `registerComponents` for several:
+Use [`registerComponent`](https://js-toolkit-v3.studiometa.dev/api/helpers/registerComponent.html) for one component or `registerComponents` for several:
 
 ```js
 import { registerComponents } from '@studiometa/js-toolkit';
@@ -140,7 +140,7 @@ Components such as [`Fetch`](/reference/items/Fetch/) and [`Frame`](/reference/i
 
 ## When to use `createApp`
 
-Use a normal custom component for reusable or page-local behavior owned by one root element. Use [`createApp`](https://js-toolkit.studiometa.dev/api/helpers/createApp.html) only when the page itself needs root-level refs, event handlers or methods that coordinate multiple children. Do not introduce an app class only to register unrelated components.
+Use a normal custom component for reusable or page-local behavior owned by one root element. Use [`createApp`](https://js-toolkit-v3.studiometa.dev/api/helpers/createApp.html) only when the page itself needs root-level refs, event handlers or methods that coordinate multiple children. Do not introduce an app class only to register unrelated components.
 
 ```js
 import { Base, createApp } from '@studiometa/js-toolkit';

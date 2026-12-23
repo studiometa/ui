@@ -25,7 +25,7 @@ Adds custom headers to the fetch request. The headers merge with any `$options.r
 - Type: `boolean`
 - Default: `false`
 
-Updates the browser's history when performing a request. The [`historyPush` function](https://js-toolkit.studiometa.dev/utils/history/historyPush.html#historypush) is used in the background.
+Updates the browser's history when performing a request. The [`historyPush` function](https://js-toolkit-v3.studiometa.dev/utils/history/historyPush.html#historypush) is used in the background.
 
 ## Getters
 

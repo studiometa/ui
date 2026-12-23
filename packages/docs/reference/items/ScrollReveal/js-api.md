@@ -4,7 +4,7 @@ title: ScrollReveal JS API
 
 # JS API
 
-The `ScrollReveal` class extends the [`Transition` primitive](/reference/items/Transition/) with the [`withMountWhenInView` decorator](https://js-toolkit.studiometa.dev/api/decorators/withMountWhenInView.html). As it inherits their APIs, make sure to have a look at their own API references too.
+The `ScrollReveal` class extends the [`Transition` primitive](/reference/items/Transition/) with the [`withMountWhenInView` decorator](https://js-toolkit-v3.studiometa.dev/api/decorators/withMountWhenInView.html). As it inherits their APIs, make sure to have a look at their own API references too.
 
 ## Options
 

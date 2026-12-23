@@ -10,7 +10,7 @@
 Install the package along with its `mapbox-gl` peer dependency:
 
 ```bash
-npm install @studiometa/ui-mapbox mapbox-gl
+npm install @studiometa/ui-mapbox@1 mapbox-gl
 ```
 
 The geocoder component relies on the optional `@mapbox/mapbox-gl-geocoder` peer dependency, install it only if you need it:
@@ -34,7 +34,7 @@ registerComponents(
 );
 ```
 
-Other triggers are available too — `importWhenIdle`, `importOnInteraction` and `importOnMediaQuery` — see the [`importWhen*` helper docs](https://js-toolkit.studiometa.dev/api/helpers/importWhenVisible.html). Then author the map declaratively in your markup:
+Other triggers are available too — `importWhenIdle`, `importOnInteraction` and `importOnMediaQuery` — see the [`importWhen*` helper docs](https://js-toolkit-v3.studiometa.dev/api/helpers/importWhenVisible.html). Then author the map declaratively in your markup:
 
 ```html
 <div

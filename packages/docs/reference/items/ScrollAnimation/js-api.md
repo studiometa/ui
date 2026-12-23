@@ -8,7 +8,7 @@ title: ScrollAnimation JS API
 
 A parent component that manages scroll-based animations for its children `ScrollAnimationTarget` components. The timeline watches for its position in the viewport and propagates the scroll progress to all its children.
 
-This component is based on the [`withScrolledInView`](https://js-toolkit.studiometa.dev/api/decorators/withScrolledInView.html) decorator from the `@studiometa/js-toolkit` package and inherits all of its options.
+This component is based on the [`withScrolledInView`](https://js-toolkit-v3.studiometa.dev/api/decorators/withScrolledInView.html) decorator from the `@studiometa/js-toolkit` package and inherits all of its options.
 
 ### Usage
 
@@ -353,7 +353,7 @@ Array of keyframes for complex animations. When provided, `from` and `to` are ig
 </div>
 ```
 
-See the following types definitions and [the `animate` documentation](https://js-toolkit.studiometa.dev/utils/css/animate.html) for more advanced documentation on keyframes.
+See the following types definitions and [the `animate` documentation](https://js-toolkit-v3.studiometa.dev/utils/css/animate.html) for more advanced documentation on keyframes.
 
 ```ts twoslash
 import { TransformProps } from '@studiometa/js-toolkit/utils';
@@ -473,7 +473,7 @@ The element being animated. Defaults to the component's root element (`$el`).
 
 - Type: `Animation`
 
-The animation instance created from the keyframes and easing options. See [`animate` documentation](https://js-toolkit.studiometa.dev/utils/css/animate.html).
+The animation instance created from the keyframes and easing options. See [`animate` documentation](https://js-toolkit-v3.studiometa.dev/utils/css/animate.html).
 
 #### `dampedCurrent`
 

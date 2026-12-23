@@ -4,7 +4,7 @@ badges: [JS]
 
 # AnchorScrollTo <Badges :texts="$frontmatter.badges" />
 
-The `AnchorScrollTo` component is a small interface to the [`scrollTo` utility function](https://js-toolkit.studiometa.dev/utils/scrollTo.html) from the [@studiometa/js-toolkit package](https://js-toolkit.studiometa.dev).
+The `AnchorScrollTo` component is a small interface to the [`scrollTo` utility function](https://js-toolkit-v3.studiometa.dev/utils/scrollTo.html) from the [@studiometa/js-toolkit package](https://js-toolkit-v3.studiometa.dev).
 
 ::: warning
 It should be used on `<a>` elements only.

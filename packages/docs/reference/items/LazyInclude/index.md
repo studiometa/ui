@@ -27,5 +27,5 @@ registerComponent(LazyInclude);
 :::
 
 ::: warning Orchestration
-The content is fetched when the component is mounted. Use [`withMount...` decorators](https://js-toolkit.studiometa.dev/api/decorators/withMountWhenInView.html) to wrap the ` LazyInclude` class for a fine grained loading strategy.
+The content is fetched when the component is mounted. Use [`withMount...` decorators](https://js-toolkit-v3.studiometa.dev/api/decorators/withMountWhenInView.html) to wrap the ` LazyInclude` class for a fine grained loading strategy.
 :::

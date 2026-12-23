@@ -8,7 +8,7 @@ The `InViewOnce` primitive is a one-shot variant of the [`InView` primitive](/re
 
 ## Usage
 
-Use `InViewOnce` when you only care about the first time an element becomes visible, for example to trigger a one-off reveal, lazy-load or analytics impression. It is built on the [`withMountWhenInView` decorator](https://js-toolkit.studiometa.dev/api/decorators/withMountWhenInView.html): the component mounts on entry (emitting `in-view`) and then terminates, disconnecting its observer so the event never fires again.
+Use `InViewOnce` when you only care about the first time an element becomes visible, for example to trigger a one-off reveal, lazy-load or analytics impression. It is built on the [`withMountWhenInView` decorator](https://js-toolkit-v3.studiometa.dev/api/decorators/withMountWhenInView.html): the component mounts on entry (emitting `in-view`) and then terminates, disconnecting its observer so the event never fires again.
 
 For a directional listener that keeps reacting to every viewport crossing (both enter and leave), use the [`InView` primitive](/reference/items/InView/) instead.
 
@@ -49,7 +49,7 @@ The [`Action` component](/reference/items/Action/) can react to the `in-view` ev
 ```
 
 ::: info
-[`$emit`](https://js-toolkit.studiometa.dev/api/methods/emit.html) dispatches a native `CustomEvent` on the component's root element, which is what lets `Action` react to the event.
+[`$emit`](https://js-toolkit-v3.studiometa.dev/api/methods/emit.html) dispatches a native `CustomEvent` on the component's root element, which is what lets `Action` react to the event.
 :::
 
 See the [examples](./examples.md) for a live one-shot reveal demo, and the [JavaScript API](./js-api.md) for the full list of options and events.

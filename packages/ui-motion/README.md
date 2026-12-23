@@ -10,7 +10,7 @@
 Install the package along with its `motion` peer dependency:
 
 ```bash
-npm install @studiometa/ui-motion motion
+npm install @studiometa/ui-motion@1 motion
 ```
 
 ## Usage

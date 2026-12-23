@@ -5,7 +5,7 @@ outline: deep
 
 # JS API
 
-The `Figure` component extends the [`Transition` primitive](/reference/items/Transition/) and implements the [`withMountWhenInView` decorator](https://js-toolkit.studiometa.dev/api/decorators/withMountWhenInView.html). It inherits their respective APIs. See both linked references.
+The `Figure` component extends the [`Transition` primitive](/reference/items/Transition/) and implements the [`withMountWhenInView` decorator](https://js-toolkit-v3.studiometa.dev/api/decorators/withMountWhenInView.html). It inherits their respective APIs. See both linked references.
 
 ## Options
 

@@ -1,6 +1,6 @@
 # Autoloading
 
-`@studiometa/ui` ships a declarative autoloader entry. You import one side-effect module. The [`@studiometa/js-toolkit`](https://js-toolkit.studiometa.dev) autoload runtime then finds components from their `data-component` attribute and loads each component's JavaScript when it is needed.
+`@studiometa/ui` ships a declarative autoloader entry. You import one side-effect module. The [`@studiometa/js-toolkit`](https://js-toolkit-v3.studiometa.dev) autoload runtime then finds components from their `data-component` attribute and loads each component's JavaScript when it is needed.
 
 The autoloader works the same way with a bundler and from a CDN. The same markup runs in a bundled application, a content site, a prototype, or a CMS template. The `@studiometa/ui/autoload` entry ships JavaScript only — no Twig templates and no stylesheets. Read [Limitations](#limitations) before you use it in an application.
 
@@ -12,7 +12,7 @@ Add a module script. Import the `@studiometa/ui/autoload` entry. The import regi
 
 ```html
 <script type="module">
-  import 'https://esm.sh/@studiometa/ui@latest/autoload';
+  import 'https://esm.sh/@studiometa/ui@1/autoload';
 </script>
 
 <button
@@ -23,7 +23,7 @@ Add a module script. Import the `@studiometa/ui/autoload` entry. The import regi
 </button>
 ```
 
-The runtime scans the document for `data-component` tokens, imports the matching modules, and registers them with the [js-toolkit](https://js-toolkit.studiometa.dev) runtime. The declarative contract (`data-component`, `data-ref`, `data-option-*`) is the same one that [Declarative runtime](/guide/concepts/declarative-runtime) describes.
+The runtime scans the document for `data-component` tokens, imports the matching modules, and registers them with the [js-toolkit](https://js-toolkit-v3.studiometa.dev) runtime. The declarative contract (`data-component`, `data-ref`, `data-option-*`) is the same one that [Declarative runtime](/guide/concepts/declarative-runtime) describes.
 
 Pin an exact version in production. See [Version pinning](#version-pinning).
 
@@ -33,9 +33,9 @@ Import one side-effect entry for each component package you use. Each import reg
 
 ```html
 <script type="module">
-  import 'https://esm.sh/@studiometa/ui@latest/autoload'; // @studiometa/ui components
-  import 'https://esm.sh/@studiometa/ui-mapbox@latest/autoload'; // @studiometa/ui-mapbox components
-  import 'https://esm.sh/@studiometa/ui-motion@latest/autoload'; // @studiometa/ui-motion components
+  import 'https://esm.sh/@studiometa/ui@1/autoload'; // @studiometa/ui components
+  import 'https://esm.sh/@studiometa/ui-mapbox@1/autoload'; // @studiometa/ui-mapbox components
+  import 'https://esm.sh/@studiometa/ui-motion@1/autoload'; // @studiometa/ui-motion components
 </script>
 ```
 
@@ -57,13 +57,13 @@ A version reference follows the package's npm tags and semver ranges:
 
 ```html
 <script type="module">
-  import 'https://esm.sh/@studiometa/ui@latest/autoload'; // latest stable release
+  import 'https://esm.sh/@studiometa/ui@1/autoload'; // latest 1.x release
   import 'https://esm.sh/@studiometa/ui@1.10.0/autoload'; // exact version
   import 'https://esm.sh/@studiometa/ui@^1/autoload'; // semver range
 </script>
 ```
 
-Pin an exact version in production. An exact-version URL is immutable and stays cached the longest, and it makes every entry on the page resolve to the same version. A versionless URL and `@latest` follow the latest stable release.
+Pin an exact version in production. An exact-version URL is immutable and stays cached the longest, and it makes every entry on the page resolve to the same version. A versionless URL and `@latest` follow the latest stable release, which is 2.x.
 
 ## Loading strategies
 
@@ -124,7 +124,7 @@ const handle = autoload({ manifests: [uiManifest], eager: ['Action'] });
 handle.stop(); // stop discovery
 ```
 
-To autoload your own js-toolkit components, build a manifest from your component files with `defineManifest` and register it with `registerManifests`, both from `@studiometa/js-toolkit`. See the [js-toolkit autoload guide](https://js-toolkit.studiometa.dev) and the [autoload API reference](https://js-toolkit.studiometa.dev/api/autoload) for every export.
+To autoload your own js-toolkit components, build a manifest from your component files with `defineManifest` and register it with `registerManifests`, both from `@studiometa/js-toolkit`. See the [js-toolkit autoload guide](https://js-toolkit-v3.studiometa.dev) and the [autoload API reference](https://js-toolkit-v3.studiometa.dev/api/autoload) for every export.
 
 ## Manual imports
 
@@ -153,8 +153,8 @@ Declare an [import map](https://developer.mozilla.org/en-US/docs/Web/HTML/Elemen
   }
 </script>
 <script type="module">
-  import 'https://esm.sh/@studiometa/ui@latest/autoload';
-  import 'https://esm.sh/@studiometa/ui-mapbox@latest/autoload';
+  import 'https://esm.sh/@studiometa/ui@1/autoload';
+  import 'https://esm.sh/@studiometa/ui-mapbox@1/autoload';
 </script>
 ```
 
@@ -175,8 +175,8 @@ The `Motion` component loads like any other component, but the autoloader does n
   }
 </script>
 <script type="module">
-  import 'https://esm.sh/@studiometa/ui@latest/autoload';
-  import 'https://esm.sh/@studiometa/ui-motion@latest/autoload';
+  import 'https://esm.sh/@studiometa/ui@1/autoload';
+  import 'https://esm.sh/@studiometa/ui-motion@1/autoload';
 </script>
 ```
 
@@ -217,6 +217,6 @@ A no-build install trades flexibility for a zero-build setup. Its constraints ar
 
 ## Next steps
 
-- [js-toolkit autoload guide](https://js-toolkit.studiometa.dev) — autoload your own components.
-- [autoload API reference](https://js-toolkit.studiometa.dev/api/autoload) — every export.
+- [js-toolkit autoload guide](https://js-toolkit-v3.studiometa.dev) — autoload your own components.
+- [autoload API reference](https://js-toolkit-v3.studiometa.dev/api/autoload) — every export.
 - [Declarative runtime](/guide/concepts/declarative-runtime) — the `data-component` / `data-option-*` contract.
