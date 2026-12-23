@@ -28,7 +28,7 @@ Open the dialog as a true modal with [`showModal()`](https://developer.mozilla.o
 - Type: `Boolean`
 - Default: `true`
 
-Trap the tabulation inside the dialog. This is **only meaningful on the non-modal path** (`modal: false`): `showModal()` already traps focus natively, so the option is a no-op when `modal` is `true`. On the non-modal path it saves the active element on open, keeps <kbd>Tab</kbd> inside the dialog while open, and restores focus on close.
+Trap the tabulation inside the dialog. This is **only meaningful on the non-modal path** (`modal: false`): `showModal()` already traps focus natively, so the option is a no-op when `modal` is `true`. On the non-modal path it saves the active element on open, keeps <kbd>Tab</kbd> inside the dialog while open, closes on <kbd>Esc</kbd>, and restores focus on close. See [Closing with Esc](#closing-with-esc).
 
 <!-- prettier-ignore-start -->
 ```html {3}
@@ -46,6 +46,24 @@ Trap the tabulation inside the dialog. This is **only meaningful on the non-moda
 - Default: `true`
 
 Lock the scroll on the document element while the dialog is open by toggling `document.documentElement.style.overflow`. Set it to `false` with `data-option-no-scroll-lock` to leave the page scrollable.
+
+## Closing with Esc
+
+| `modal` | `trapFocus` | <kbd>Esc</kbd>                                                                        |
+| ------- | ----------- | ------------------------------------------------------------------------------------- |
+| `true`  | —           | The browser fires its native `cancel` event, which the component turns into `close()` |
+| `false` | `true`      | The component calls `close()`                                                         |
+| `false` | `false`     | Nothing                                                                               |
+
+Both `close()` paths run the leave transitions and the extendable `close` event, then restore the focus.
+
+A non-modal dialog that does not trap the focus is a part of the page like any other: the user can leave it with <kbd>Tab</kbd>, and <kbd>Esc</kbd> may be meant for something else. Call `close()` from your own listener if it should close too.
+
+On the non-modal path, one press closes one thing. The dialog ignores <kbd>Esc</kbd> when:
+
+- a modal dialog is open on top of it, or a dialog inside it closes on the same key;
+- a [`Menu`](/reference/items/Menu/) inside it is open: the first press closes the menu, the next one the dialog;
+- a listener has called `preventDefault()` on the `keydown` event. Do this in a widget of your own that uses <kbd>Esc</kbd> inside the dialog.
 
 ## Properties
 

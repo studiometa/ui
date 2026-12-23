@@ -5,6 +5,7 @@ import type { ChildrenCollection, ExtendableDetail, KeyProps } from '@studiometa
 import { Transition, type Transitionable } from '../Transition/Transition.js';
 import { ViewTransition } from '../ViewTransition/ViewTransition.js';
 import { Sheet } from '../Sheet/Sheet.js';
+import type { Menu } from '../Menu/Menu.js';
 import { saveActiveElement } from '@studiometa/js-toolkit/utils/saveActiveElement';
 import { trapFocus } from '@studiometa/js-toolkit/utils/trapFocus';
 import { untrapFocus } from '@studiometa/js-toolkit/utils/untrapFocus';
@@ -18,7 +19,10 @@ export interface DialogProps {
      * a native focus trap, background `inert` and focus restore for free.
      */
     modal: boolean;
-    /** Trap the focus by hand — only meaningful on the non-modal path. */
+    /**
+     * Trap the focus by hand and close on Escape — only meaningful on the
+     * non-modal path, where the platform does neither.
+     */
     trapFocus: boolean;
     /** Lock the document scroll while open. */
     scrollLock: boolean;
@@ -104,12 +108,53 @@ export class Dialog extends withKey(Base)<DialogProps> {
     return this.$el.open;
   }
 
-  /** Trap the tabulation by hand; a modal dialog gets the trap natively. */
-  keyed({ event, isDown }: KeyProps): void {
-    if (!event || !isDown || this.$options.modal || !this.$options.trapFocus || !this.$el.open) {
+  /**
+   * Whether the focus is trapped by hand: a modal dialog gets the trap natively.
+   * @private
+   */
+  get __isTrapping(): boolean {
+    return this.$el.open && !this.$options.modal && this.$options.trapFocus;
+  }
+
+  /**
+   * Trap the tabulation by hand, and give the user the way out that goes with
+   * it: `show()` has no Escape handling, unlike `showModal()`.
+   */
+  keyed({ event, isDown, ESC }: KeyProps): void {
+    if (!event || !isDown || !this.__isTrapping) {
       return;
     }
-    trapFocus(this.$el, event);
+
+    if (!ESC) {
+      trapFocus(this.$el, event);
+      return;
+    }
+
+    if (event.defaultPrevented || this.__isEscapeForAnother()) {
+      return;
+    }
+
+    // One press closes one thing: this also keeps the platform from cancelling
+    // a modal dialog around this one.
+    event.preventDefault();
+    void this.close();
+  }
+
+  /**
+   * Whether something in front of this dialog closes on the same Escape: a
+   * modal dialog on top of it, or a trapping dialog or an open `Menu` inside it.
+   *
+   * The key is global, so every dialog receives it, in no guaranteed order.
+   * Nothing has closed yet at this point: a dialog stays `open` until its
+   * choreography ends and a `Menu` waits for the key to be released.
+   * @private
+   */
+  __isEscapeForAnother(): boolean {
+    return (
+      [...document.querySelectorAll('dialog:modal')].some((el) => !el.contains(this.$el)) ||
+      this.$query<Dialog>('Dialog').some((dialog) => dialog.__isTrapping) ||
+      this.$query<Menu>('Menu').some((menu) => menu.menuList?.isOpen)
+    );
   }
 
   /** Route native cancellation through `close()` so cleanup and transitions run. */
