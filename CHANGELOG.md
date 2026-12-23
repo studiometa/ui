@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file. Each pull r
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.0-rc.5 - 2026-12-23
+
+### Changed
+
+- **CarouselPlay:** hold the rotation while the mouse is over the carousel and carry on when it leaves, instead of pausing it for good ([#765])
+
+### Fixed
+
+- **CarouselPlay:** stop the rotation on a tap or on the first mouse click on the button, which started it again ([#765])
+
+[#765]: https://github.com/studiometa/ui/pull/765
+
 ## 2.0.0-rc.4 - 2026-12-02
 
 ### Added
