@@ -41,6 +41,14 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
     options: { mode: { type: String, default: 'click' } },
   };
 
+  /**
+   * Whether the `Enter` being held was pressed away from the button. When it
+   * closes the menu from inside the list, the focus is back on the button by
+   * the time the key is released, and that release must not reopen the menu.
+   * @private
+   */
+  __ignoreEnter = false;
+
   menuBtns: ChildrenCollection<MenuBtn> = this.$watchChildren<MenuBtn>('MenuBtn', {
     added: (btn) => {
       if (btn.$closest('Menu') === this) {
@@ -77,8 +85,13 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
     return Boolean(this.menuBtn?.isHover || this.menuList?.isHover);
   }
 
-  keyed({ ENTER, ESC, isUp }: KeyProps): void {
+  keyed({ ENTER, ESC, isUp, triggered }: KeyProps): void {
+    const isBtnFocused = document.activeElement === this.menuBtn?.$el;
+
     if (!isUp) {
+      if (ENTER && triggered === 1) {
+        this.__ignoreEnter = !isBtnFocused;
+      }
       return;
     }
 
@@ -87,7 +100,7 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
       return;
     }
 
-    if (!this.shouldReactOnClick && ENTER && document.activeElement === this.menuBtn?.$el) {
+    if (!this.shouldReactOnClick && ENTER && isBtnFocused && !this.__ignoreEnter) {
       this.toggle();
     }
   }

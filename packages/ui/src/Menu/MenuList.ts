@@ -3,6 +3,7 @@ import { getInstances } from '@studiometa/js-toolkit/getInstances';
 import type { BaseConfig, BaseProps, ChildrenCollection } from '@studiometa/js-toolkit';
 import type { TransitionOptions } from '@studiometa/js-toolkit/utils';
 import { withTransition, type TransitionProps } from '../decorators/withTransition.js';
+import type { Menu } from './Menu.js';
 
 const FOCUSABLE_ELEMENTS = [
   'a[href]:not([inert])',
@@ -17,6 +18,16 @@ const FOCUSABLE_ELEMENTS = [
   '[contenteditable]:not([inert])',
   '[tabindex]:not([inert])',
 ].join(',');
+
+/**
+ * The `tabindex` each element had before a closed list replaced it with `-1`,
+ * `null` when it had none. An element is in here only while a list closes it.
+ *
+ * Shared by every list rather than kept per instance: a nested list can mount
+ * after its parent has already closed its items, and it would otherwise record
+ * the parent's `-1` as the authored value.
+ */
+const authoredTabIndexes = new WeakMap<HTMLElement, string | null>();
 
 export type MenuListProps = BaseProps &
   TransitionProps & {
@@ -44,7 +55,8 @@ function closestMenuList(el: Element | null): MenuList | null {
  * animate its reveal, exposes `open()`, `close()` and `toggle()`, keeps
  * `aria-hidden` and the `tabindex` of its focusable elements in sync with
  * its visibility, recursively closes nested lists, and emits
- * `items-open`/`items-close`.
+ * `items-open`/`items-close`. When it closes with the focus inside, it gives
+ * the focus back to the button of its `Menu`.
  *
  * A menu left open must stay visible, so `enterKeep`/`leaveKeep` are forced
  * rather than read from the markup. `$options` is a read-only view over
@@ -104,15 +116,12 @@ export class MenuList<T extends BaseProps = BaseProps> extends withTransition(Ba
       return;
     }
 
+    // Before the nested lists close, so the focus goes straight to the button
+    // that stays visible rather than through one inside this list.
+    this.__releaseFocus();
+
     for (const list of this.__lists) {
       list.close();
-    }
-
-    if (
-      document.activeElement instanceof HTMLElement &&
-      this.$el.contains(document.activeElement)
-    ) {
-      document.activeElement.blur();
     }
 
     this.$el.setAttribute('aria-hidden', 'true');
@@ -131,17 +140,60 @@ export class MenuList<T extends BaseProps = BaseProps> extends withTransition(Ba
     return Promise.resolve();
   }
 
-  /** Set the `tabindex` of this list's own focusable elements, nested lists excluded. */
-  /** @private */
+  /**
+   * Move the focus out of the list, to the button of the `Menu` that owns it.
+   * The focus is only dropped when there is no such button or when it cannot
+   * take the focus: it must never stay in an `aria-hidden` list.
+   * @private
+   */
+  __releaseFocus(): void {
+    if (!this.$el.contains(document.activeElement)) {
+      return;
+    }
+
+    this.$closest<Menu>('Menu')?.menuBtn?.$el.focus();
+
+    if (this.$el.contains(document.activeElement)) {
+      (document.activeElement as HTMLElement).blur();
+    }
+  }
+
+  /**
+   * Take this list's own focusable elements out of the tab sequence, or give
+   * them their authored `tabindex` back, nested lists excluded.
+   * @private
+   */
   __updateTabIndexes(mode: 'open' | 'close' = 'open'): void {
     for (const item of this.$el.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENTS)) {
       if (closestMenuList(item.parentElement) !== this) {
         continue;
       }
+
+      const current = item.getAttribute('tabindex');
+
       if (mode === 'close') {
+        // A list can close items that are already closed: our own `-1` is not
+        // an authored value.
+        if (!authoredTabIndexes.has(item) || current !== '-1') {
+          authoredTabIndexes.set(item, current);
+        }
         item.setAttribute('tabindex', '-1');
-      } else {
+        continue;
+      }
+
+      const authored = authoredTabIndexes.get(item);
+      authoredTabIndexes.delete(item);
+
+      // `undefined` is an item added since the list closed, and another value
+      // than `-1` was written since then: both are the author's.
+      if (authored === undefined || current !== '-1') {
+        continue;
+      }
+
+      if (authored === null) {
         item.removeAttribute('tabindex');
+      } else {
+        item.setAttribute('tabindex', authored);
       }
     }
   }
