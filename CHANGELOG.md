@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file. Each pull r
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.1 - 2026-12-23
+
+### Fixed
+
+- **InView, InViewOnce:** emit `in-view` once the DOM has settled, so an `Action` on the same element and the components it calls no longer miss it when the element is in the viewport at page load; an `InView` that leaves the viewport before that emits neither `in-view` nor `out-of-view` ([#769])
+
+[#769]: https://github.com/studiometa/ui/pull/769
+
 ## 2.0.0 - 2026-12-23
 
 ### Changed
