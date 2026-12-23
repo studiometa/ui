@@ -203,7 +203,7 @@ Pickers stay plain buttons — no `role="tab"`, no `role="tablist"`, no `aria-se
 Pagination dots: one `<button>` per slide, marking the one showing. One component over the whole list rather than one per dot, so adding a slide means adding a dot and nothing has to be renumbered.
 
 ```html
-<div data-component="CarouselDots">
+<div data-component="CarouselDots" role="group" aria-label="Choose a slide">
   <button type="button" data-ref="dots[]"></button>
   <button type="button" data-ref="dots[]"></button>
   <button type="button" data-ref="dots[]"></button>
@@ -246,7 +246,7 @@ It composes [`withTransition`](/reference/items/Transition/), so the [transition
 A thumbnail picker: one image button per slide, marking the one open. The control the interaction research asks for — thumbnails are the measured winner at 55% of visitors, more than the arrows and the swipe gesture together, and the fix for the finding that 50% of desktop users could not find a product's additional images when only indicators were shown.
 
 ```html
-<div data-component="CarouselThumbnails">
+<div data-component="CarouselThumbnails" role="group" aria-label="Choose a product image">
   <button type="button" data-ref="thumbs[]">
     <img src="/product-front.jpg" alt="Red dress, front view" />
   </button>
@@ -414,7 +414,8 @@ registerComponent(Carousel);
 `CarouselPlay` exists because automatic movement fails [WCAG SC 2.2.2 _Pause, Stop, Hide_](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) unless the user can stop it. What it guarantees:
 
 - **The accessible name says what pressing the button will do**, flipping between [`labelStart`](#labelstart) and [`labelStop`](#labelstop). It carries no `aria-pressed`: the name is the state.
-- **Hovering the carousel or moving focus into it pauses the rotation, and nothing resumes it.** Tabbing through the slides and out the other side leaves the carousel still.
+- **Hovering the carousel holds the rotation until the mouse leaves.** The name stays [`labelStop`](#labelstop) during the hold, and pressing the button stops the rotation for good.
+- **Moving the keyboard focus into the carousel, or touching it, pauses the rotation, and nothing resumes it.** Tabbing through the slides and out the other side leaves the carousel still.
 - **`prefers-reduced-motion: reduce` suppresses the automatic start**, and stops a rotation in flight if the setting is turned on while the page is open. Pressing the button is an explicit request and still works.
 - **Activating the control never moves the focus.**
 
@@ -468,7 +469,7 @@ The accessible name while the rotation is running.
 
 - Type: `boolean`
 
-Whether a rotation is currently counting down.
+Whether a rotation is currently counting down. It is `false` while a hover holds the rotation.
 
 #### `carousel`
 
