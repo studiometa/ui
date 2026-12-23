@@ -116,17 +116,17 @@ Extends `Timer` with a continuous progress signal. It inherits every option, eve
 
 ### Events
 
-| Event            | Detail    | Fired when                                                                                                              |
-| ---------------- | --------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `timer-progress` | `[ratio]` | on every animation frame while running — `ratio` goes `0 → 1`, reaches `1` on completion and resets to `0` on `stop()`. |
+| Event            | Detail      | Fired when                                                                                                              |
+| ---------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `timer-progress` | `{ ratio }` | on every animation frame while running — `ratio` goes `0 → 1`, reaches `1` on completion and resets to `0` on `stop()`. |
 
-The ratio is read from `event.detail[0]`:
+The ratio is read from `event.detail.ratio`:
 
 <!-- prettier-ignore-start -->
 ```html {3}
 <div
   data-component="Action"
-  data-on:timer-progress="DataBind([data-role=progress])->target.set(event.detail[0])">
+  data-on:timer-progress="DataBind([data-role=progress])->target.set(event.detail.ratio)">
   <div data-component="TimerProgress" data-option-delay="3">…</div>
   <div data-role="progress" data-component="DataBind" data-bind:style.width="(Number(value || 0) * 100) + '%'"></div>
 </div>

@@ -2,7 +2,7 @@
    ratio to the progress bar's DataBind, which lives in a separate subtree. #}
 <div
   data-component="Action"
-  data-on:timer-progress="DataBind([data-role=progress])->target.set(event.detail[0])"
+  data-on:timer-progress="DataBind([data-role=progress])->target.set(event.detail.ratio)"
   class="flex flex-col gap-4 w-full max-w-sm">
 
   <div
