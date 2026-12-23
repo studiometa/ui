@@ -59,10 +59,16 @@ const FOCUSABLE_SELECTOR = [
  *   carries **no `aria-pressed`**: a control whose name already says what it
  *   will do is a plain button, and a toggle name paired with a toggle state
  *   is announced twice and contradicts itself half the time.
- * - **Hover and focus stop it, and nothing restarts it.** A user who tabs
- *   through the carousel and out the other side must not have the slides move
- *   under them on the way out, so `resume()` is left to the consumer and the
- *   button restarts from zero.
+ * - **Hovering holds it.** The rotation waits while a mouse is over the
+ *   carousel and carries on when the mouse leaves. A hold is not a stop: the
+ *   name stays `labelStop`, and pressing the button under the mouse stops the
+ *   rotation for good.
+ * - **Keyboard focus and touch pause it, and nothing restarts it.** A user who
+ *   tabs through the carousel and out the other side must not have the slides
+ *   move under them on the way out, so `resume()` is left to the consumer and
+ *   the button restarts from zero. The focus and the touch of a press on the
+ *   button itself are left to `click`: they come first, so pausing for them
+ *   would turn every press on "Stop" into a start.
  * - **`prefers-reduced-motion` suppresses the automatic start**, observed
  *   through a live subscription rather than sampled once at mount — the APG's
  *   own carousel examples read the query at load and never look again, so
@@ -115,6 +121,12 @@ export class CarouselPlay<T extends BaseProps = BaseProps> extends TimerProgress
   /** @private */
   __reducedMotion = false;
 
+  /**
+   * Whether the rotation is waiting for the mouse to leave the carousel.
+   * @private
+   */
+  __isHeld = false;
+
   /** The carousel this control belongs to, or `undefined` outside one. */
   get carousel(): CarouselApi | undefined {
     return (this.__carousel ??= this.$injectSync(CarouselContext));
@@ -138,12 +150,17 @@ export class CarouselPlay<T extends BaseProps = BaseProps> extends TimerProgress
     // only touching the button. It falls back to the button outside a carousel,
     // where the control has nothing to drive anyway.
     const region = this.$closest('Carousel')?.$el ?? this.$el;
-    const pause = () => this.pause();
+    const hold = (event: PointerEvent) => this.__hold(event);
+    const release = () => this.__release();
+    const pauseOnTouch = (event: PointerEvent) => this.__pauseOnTouch(event);
+    const pauseOnFocus = (event: FocusEvent) => this.__pauseOnFocus(event);
 
     // `pointerenter` rather than `pointerover`: it fires once for the region,
     // not once per element crossed inside it.
-    region.addEventListener('pointerenter', pause);
-    region.addEventListener('focusin', pause);
+    region.addEventListener('pointerenter', hold);
+    region.addEventListener('pointerleave', release);
+    region.addEventListener('pointerdown', pauseOnTouch);
+    region.addEventListener('focusin', pauseOnFocus);
 
     const unwatchMotion = usePrefersReducedMotion().subscribe(
       ({ matches }) => this.__reducedMotionChanged(matches),
@@ -158,17 +175,20 @@ export class CarouselPlay<T extends BaseProps = BaseProps> extends TimerProgress
     }
 
     return () => {
-      region.removeEventListener('pointerenter', pause);
-      region.removeEventListener('focusin', pause);
+      region.removeEventListener('pointerenter', hold);
+      region.removeEventListener('pointerleave', release);
+      region.removeEventListener('pointerdown', pauseOnTouch);
+      region.removeEventListener('focusin', pauseOnFocus);
       unwatchMotion();
       this.clear();
+      this.__isHeld = false;
       this.__carousel = undefined;
     };
   }
 
   /** Toggle the rotation, from the keyboard or the pointer. */
   onClick(): void {
-    if (this.isPlaying) {
+    if (this.isPlaying || this.__isHeld) {
       this.stop();
     } else {
       // Restarting rather than resuming: a rotation resumed with 200ms left
@@ -217,26 +237,79 @@ export class CarouselPlay<T extends BaseProps = BaseProps> extends TimerProgress
     }
   }
 
+  /**
+   * Hold the rotation while a mouse is over the carousel.
+   *
+   * A touch has no hover: its `pointerenter` is the start of a tap, and a tap
+   * on the button has to reach `onClick()` with the rotation still running.
+   * @private
+   */
+  __hold(event: PointerEvent): void {
+    if (event.pointerType === 'touch' || !this.isPlaying) {
+      return;
+    }
+
+    super.pause();
+    this.__isHeld = true;
+  }
+
+  /**
+   * Carry on once the mouse leaves, unless something else ended the hold.
+   * @private
+   */
+  __release(): void {
+    if (this.__isHeld) {
+      this.resume();
+    }
+  }
+
+  /**
+   * Pause when a touch lands on the carousel, outside this button.
+   * @private
+   */
+  __pauseOnTouch(event: PointerEvent): void {
+    if (event.pointerType === 'touch' && !this.$el.contains(event.target as Node)) {
+      this.pause();
+    }
+  }
+
+  /**
+   * Pause when the keyboard focus enters the carousel.
+   *
+   * `:focus-visible` leaves out the focus a mouse or a touch gives to a button
+   * just before its `click`.
+   * @private
+   */
+  __pauseOnFocus(event: FocusEvent): void {
+    if ((event.target as Element).matches(':focus-visible')) {
+      this.pause();
+    }
+  }
+
   /** Start the countdown and say so. */
   start(): void {
+    this.__isHeld = false;
     super.start();
     this.__syncLabel();
   }
 
   /** Stop the countdown and say so. */
   stop(): void {
+    this.__isHeld = false;
     super.stop();
     this.__syncLabel();
   }
 
-  /** Pause the countdown and say so. */
+  /** Pause the countdown and say so. A hold becomes a pause that lasts. */
   pause(): void {
+    this.__isHeld = false;
     super.pause();
     this.__syncLabel();
   }
 
   /** Resume the countdown and say so. */
   resume(): void {
+    this.__isHeld = false;
     super.resume();
     this.__syncLabel();
   }
@@ -256,7 +329,7 @@ export class CarouselPlay<T extends BaseProps = BaseProps> extends TimerProgress
    */
   __syncLabel(): void {
     const { labelStart, labelStop } = this.$options;
-    const label = this.isPlaying ? labelStop : labelStart;
+    const label = this.isPlaying || this.__isHeld ? labelStop : labelStart;
     const target = this.$refs.label;
 
     if (target) {
