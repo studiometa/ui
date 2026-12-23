@@ -71,9 +71,14 @@ const KEY_PREVIOUS = { horizontal: 'ArrowLeft', vertical: 'ArrowUp' } as const;
  * `ViewTransition`, which is what `Dialog` and `Disclosure` already ask for.
  *
  * The initially selected tab is the first button carrying
- * `aria-selected="true"`, or the first button. That is a convention rather
+ * `aria-selected="true"`, or the first enabled button. That is a convention rather
  * than an option: the markup already has to state which tab is selected for
  * the pre-hydration render to be correct.
+ *
+ * A natively `disabled` tab cannot take focus, so no interaction and no method
+ * selects one: the keyboard, `goNext()` and `goPrev()` skip it, `goTo()` and
+ * `focusTab()` ignore it. Only the markup can start on a disabled tab, and the
+ * tab stop then goes to the next enabled one.
  *
  * @link https://ui.studiometa.dev/reference/items/Tabs/
  */
@@ -138,18 +143,19 @@ export class Tabs<T extends BaseProps = BaseProps> extends Base<T & TabsProps> {
     const selected = this.$refs.btn.findIndex(
       (btn) => btn.getAttribute('aria-selected') === 'true',
     );
-    this.__index = Math.max(selected, 0);
+    this.__index = selected < 0 ? this.__findEnabledIndex(0, 1) : selected;
 
     for (const [index, btn] of this.$refs.btn.entries()) {
       const content = this.$refs.content[index];
       const isSelected = index === this.__index;
       btn.setAttribute('aria-selected', String(isSelected));
-      btn.tabIndex = isSelected ? 0 : -1;
       if (content) {
         content.hidden = !isSelected;
         content.inert = false;
       }
     }
+
+    this.__syncTabIndexes(this.__findEnabledIndex(this.__index, 1));
 
     return () => {
       this.__operation += 1;
@@ -179,13 +185,13 @@ export class Tabs<T extends BaseProps = BaseProps> extends Base<T & TabsProps> {
     let target: number;
 
     if (key === KEY_NEXT[orientation]) {
-      target = this.__wrapIndex(index + 1);
+      target = this.__findEnabledIndex(index + 1, 1);
     } else if (key === KEY_PREVIOUS[orientation]) {
-      target = this.__wrapIndex(index - 1);
+      target = this.__findEnabledIndex(index - 1, -1);
     } else if (key === KEY_HOME) {
-      target = 0;
+      target = this.__findEnabledIndex(0, 1);
     } else if (key === KEY_END) {
-      target = this.length - 1;
+      target = this.__findEnabledIndex(this.length - 1, -1);
     } else {
       return;
     }
@@ -195,12 +201,13 @@ export class Tabs<T extends BaseProps = BaseProps> extends Base<T & TabsProps> {
   }
 
   /**
-   * Move the focus to a tab, selecting it too under automatic activation.
+   * Move the focus to a tab, selecting it too under automatic activation. Does
+   * nothing when the tab is disabled.
    */
   focusTab(index: number): void {
     const btn = this.$refs.btn[index];
 
-    if (!btn) {
+    if (!btn || this.__isDisabled(index)) {
       return;
     }
 
@@ -218,12 +225,13 @@ export class Tabs<T extends BaseProps = BaseProps> extends Base<T & TabsProps> {
 
   /**
    * Select a tab, resolving once the leaving and entering transitions are done.
+   * Does nothing when the tab is disabled.
    */
   goTo(index: number): Promise<void> {
     const target = this.__wrapIndex(index);
     const previous = this.__index;
 
-    if (target === previous || !this.$refs.btn[target]) {
+    if (target === previous || !this.$refs.btn[target] || this.__isDisabled(target)) {
       return Promise.resolve();
     }
 
@@ -240,14 +248,14 @@ export class Tabs<T extends BaseProps = BaseProps> extends Base<T & TabsProps> {
     ]).then(() => undefined);
   }
 
-  /** Select the next tab, wrapping past the last one. */
+  /** Select the next enabled tab, wrapping past the last one. */
   goNext(): Promise<void> {
-    return this.goTo(this.__index + 1);
+    return this.goTo(this.__findEnabledIndex(this.__index + 1, 1));
   }
 
-  /** Select the previous tab, wrapping past the first one. */
+  /** Select the previous enabled tab, wrapping past the first one. */
   goPrev(): Promise<void> {
-    return this.goTo(this.__index - 1);
+    return this.goTo(this.__findEnabledIndex(this.__index - 1, -1));
   }
 
   /**
@@ -286,6 +294,30 @@ export class Tabs<T extends BaseProps = BaseProps> extends Base<T & TabsProps> {
     }
 
     return ((index % length) + length) % length;
+  }
+
+  /**
+   * Whether a tab is natively disabled, by its own attribute or by a `fieldset`.
+   * @private
+   */
+  __isDisabled(index: number): boolean {
+    return Boolean(this.$refs.btn[index]?.matches(':disabled'));
+  }
+
+  /**
+   * The first enabled tab from `start` included, going forward or backward and
+   * wrapping. Falls back on `start` when every tab is disabled.
+   * @private
+   */
+  __findEnabledIndex(start: number, step: 1 | -1): number {
+    for (let offset = 0; offset < this.length; offset += 1) {
+      const index = this.__wrapIndex(start + offset * step);
+      if (!this.__isDisabled(index)) {
+        return index;
+      }
+    }
+
+    return this.__wrapIndex(start);
   }
 
   /**
