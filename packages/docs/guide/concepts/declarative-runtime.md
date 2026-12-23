@@ -74,7 +74,9 @@ Values are parsed from the option type declared by the component:
 - arrays and objects use JSON.
 
 ```html
-<div data-component="InView" data-option-intersection-observer='{ "rootMargin": "100px" }'>…</div>
+<div data-component="ScrollReveal" data-option-intersection-observer='{ "rootMargin": "100px" }'>
+  …
+</div>
 ```
 
 Follow each item's JavaScript API for its accepted type and default. Quote JSON with valid double-quoted keys and values.

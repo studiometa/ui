@@ -10,7 +10,7 @@ Like [`InView`](../InView/examples.md), `InViewOnce` emits its event as a native
 
 Each card carries both `Action` and `InViewOnce`. The first time it enters the viewport, `InViewOnce` emits `in-view`, the `Action` adds the `is-visible` class, and the component terminates. Scrolling the card out and back in does not replay the reveal, and no `out-of-view` event is ever emitted, which makes it a good fit for one-off reveals, lazy loading or analytics impressions.
 
-This story also sets a custom [`intersectionObserver` option](./js-api.md#intersectionobserver) (`rootMargin: "-10% 0px"`) so the reveal only triggers once the card is comfortably inside the viewport.
+This story also sets a viewport margin with [`data-mount="visible:-10% 0px"`](./js-api.md#options), so the reveal only triggers once the card is comfortably inside the viewport.
 
 <llm-exclude>
 <PreviewPlayground

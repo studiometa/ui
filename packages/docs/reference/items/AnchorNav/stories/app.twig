@@ -31,7 +31,7 @@
     {% for item in 1..count %}
       <section
         data-component="AnchorNavTarget"
-        data-option-intersection-observer="{{ { threshold: 0.5, rootMargin: '0px 0px -25% 0px' }|json_encode }}"
+        data-mount="in-view:0px 0px -25% 0px"
         id="item-{{ loop.index }}"
         class="flex items-center justify-center bg-green-{{ loop.index }}00 h-[{{ random(sizes) }}] text-black">
         Section #{{ loop.index }}

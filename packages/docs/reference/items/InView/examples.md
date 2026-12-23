@@ -52,15 +52,34 @@ For a more capable reveal, share the element with the [`Transition` component](.
 The `Action` component can also target a sibling component instead of one mounted on the same element, using its [`Name(#selector) -> target.method()` syntax](../Action/js-api.md#on-event-modifier). For example, `data-on:in-view="Transition(#panel) -> target.enter()"` lets an `InView` element play the `enter()` method of the `Transition` with the `panel` id.
 :::
 
-## Custom threshold and root margin
+## Custom root margin
 
-The [`intersectionObserver` option](./js-api.md#intersectionobserver) is forwarded to the underlying `IntersectionObserver`, so you can tune when the crossing is detected. A negative `rootMargin` delays `in-view` until the element is comfortably inside the viewport:
+The viewport margin is the suffix of the `in-view` [mount strategy](./js-api.md#options), set with `data-mount`. A negative margin delays `in-view` until the element is comfortably inside the viewport:
 
 ```html
 <div
   data-component="Action InView"
-  data-option-intersection-observer='{ "rootMargin": "-15% 0px" }'
+  data-mount="in-view:-15% 0px"
   data-on:in-view="$el.classList.add('is-visible')">
   …
 </div>
 ```
+
+::: warning `data-mount` applies to every component of the element
+Here `Action` also mounts and unmounts with the viewport, so it can be gone before `out-of-view` is emitted. With [autoloading](/guide/autoloading/), its import is delayed too, and it can miss `in-view`. To react to both events with a custom margin, set the margin on a subclass instead, and leave `data-mount` out:
+
+```js
+import { registerComponents } from '@studiometa/js-toolkit';
+import { Action, InView as InViewCore } from '@studiometa/ui';
+
+class InView extends InViewCore {
+  static config = {
+    name: 'InView',
+    mountStrategy: 'in-view:-15% 0px',
+  };
+}
+
+registerComponents(Action, InView);
+```
+
+:::
