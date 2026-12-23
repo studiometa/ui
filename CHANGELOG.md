@@ -4,6 +4,18 @@ All notable changes to this project will be documented in this file. Each pull r
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.0.0 - 2026-12-23
+
+### Changed
+
+- ⚠️ First stable release of 2.x, on the `latest` dist-tag: read [the migration guide](https://ui.studiometa.dev/migration-guides/1.0-2.0/) before you upgrade from 1.x; the changes since 1.11 are listed under the `2.0.0-alpha` and `2.0.0-rc` versions below ([#767])
+
+### Dependencies
+
+- Update `@studiometa/js-toolkit` to 4.0.0, the first stable release of 4.x ([#767])
+
+[#767]: https://github.com/studiometa/ui/pull/767
+
 ## 2.0.0-rc.5 - 2026-12-23
 
 ### Changed
