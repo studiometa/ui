@@ -29,6 +29,11 @@ export class TimerProgress<T extends BaseProps = BaseProps> extends withRaf(Time
 
   /** Emit the current progress ratio on every animation frame while running. */
   ticked(): void {
+    // No progress before the `timer-start` that an automatic start holds back.
+    if (this.__cancelHeldStart) {
+      return;
+    }
+
     const consumed = this.elapsed + (performance.now() - this.armedAt);
     const ratio = Math.min(1, Math.max(0, consumed / (this.duration || 1)));
     this.$emit('timer-progress', { ratio });
@@ -43,6 +48,7 @@ export class TimerProgress<T extends BaseProps = BaseProps> extends withRaf(Time
   /** Report full progress and stop the loop before the countdown completes. */
   complete(): void {
     this.$services.ticked.stop();
+    this.__emitHeldStart();
     this.$emit('timer-progress', { ratio: 1 });
     super.complete();
   }

@@ -34,10 +34,7 @@ You can then add [transition options](/reference/items/Transition/js-api) on the
     data-option-enter-keep></a>
   <div id="item-1"
     data-component="AnchorNavTarget"
-    data-option-intersection-observer='{
-      "threshold": 0.5,
-      "rootMargin": "0% 0px -30% 0px"
-    }'>
+    data-mount="in-view:0% 0px -30% 0px">
   </div>
 </div>
 ```

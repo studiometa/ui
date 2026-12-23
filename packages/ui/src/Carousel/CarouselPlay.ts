@@ -171,7 +171,7 @@ export class CarouselPlay<T extends BaseProps = BaseProps> extends TimerProgress
     this.__syncLabel();
 
     if (this.$options.autostart && !this.__reducedMotion) {
-      this.start();
+      this.__autostart();
     }
 
     return () => {

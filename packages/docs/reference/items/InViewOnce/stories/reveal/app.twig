@@ -10,7 +10,7 @@
   {% for i in 1..4 %}
     <div
       data-component="Action InViewOnce"
-      data-option-intersection-observer='{ "rootMargin": "-10% 0px" }'
+      data-mount="visible:-10% 0px"
       data-on:in-view="$el.classList.add('is-visible')"
       class="reveal mx-auto w-full max-w-md rounded bg-violet-500 p-6 text-white">
       <h2 class="text-lg font-bold">Card {{ i }}</h2>
