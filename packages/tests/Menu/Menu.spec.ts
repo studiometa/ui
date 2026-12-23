@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { getInstance, registerComponents } from '@studiometa/js-toolkit';
 import { mount, resetDom, settle } from '@studiometa/js-toolkit/test';
@@ -30,6 +30,35 @@ async function render(mode?: string): Promise<{ root: HTMLElement; menu: Menu }>
   document.body.append(root);
   await settle();
   return { root, menu: getInstance<Menu>(root.querySelector('[data-component="Menu"]'), 'Menu')! };
+}
+
+/** A menu with one submenu, between two buttons. */
+async function renderNested(mode = 'click') {
+  const root = await mount(`
+    <button id="before">Before</button>
+    <div data-component="Menu" data-option-mode="${mode}" id="top">
+      <button data-component="MenuBtn" id="top-btn">Top</button>
+      <ul data-component="MenuList">
+        <li><a href="#" id="top-link">Link</a></li>
+        <li>
+          <div data-component="Menu" data-option-mode="${mode}" id="sub">
+            <button data-component="MenuBtn" id="sub-btn">Sub</button>
+            <ul data-component="MenuList"><li><a href="#" id="sub-link">Deep</a></li></ul>
+          </div>
+        </li>
+      </ul>
+    </div>
+    <button id="outside">Outside</button>`);
+  if (mode === 'hover') {
+    // Only the synthetic events of the tests: the cursor may rest on the menu.
+    root.style.pointerEvents = 'none';
+  }
+  return {
+    root,
+    top: getInstance<Menu>(root.querySelector('#top')!, 'Menu')!,
+    sub: getInstance<Menu>(root.querySelector('#sub')!, 'Menu')!,
+    focus: (id: string) => root.querySelector<HTMLElement>(`#${id}`)!.focus(),
+  };
 }
 
 describe('Menu', () => {
@@ -234,29 +263,6 @@ describe('Menu', () => {
   });
 
   describe('focus on close', () => {
-    async function renderNested() {
-      const root = await mount(`
-        <div data-component="Menu" id="top">
-          <button data-component="MenuBtn" id="top-btn">Top</button>
-          <ul data-component="MenuList">
-            <li><a href="#" id="top-link">Link</a></li>
-            <li>
-              <div data-component="Menu" id="sub">
-                <button data-component="MenuBtn" id="sub-btn">Sub</button>
-                <ul data-component="MenuList"><li><a href="#" id="sub-link">Deep</a></li></ul>
-              </div>
-            </li>
-          </ul>
-        </div>
-        <button id="outside">Outside</button>`);
-      return {
-        root,
-        top: getInstance<Menu>(root.querySelector('#top')!, 'Menu')!,
-        sub: getInstance<Menu>(root.querySelector('#sub')!, 'Menu')!,
-        focus: (id: string) => root.querySelector<HTMLElement>(`#${id}`)!.focus(),
-      };
-    }
-
     it('returns the focus to the button on Escape from inside the list', async () => {
       const { top, focus } = await renderNested();
       focus('top-btn');
@@ -277,7 +283,7 @@ describe('Menu', () => {
       sub.open();
       focus('sub-link');
 
-      await userEvent.keyboard('{Escape}');
+      top.close();
 
       expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([false, false]);
       expect(document.activeElement?.id).toBe('top-btn');
@@ -352,6 +358,162 @@ describe('Menu', () => {
 
       await userEvent.keyboard('{Enter}');
       expect(menu.menuList?.isOpen).toBe(true);
+    });
+  });
+
+  describe('Escape', () => {
+    it('closes one level per press, from the innermost one', async () => {
+      const { top, sub, focus } = await renderNested();
+      top.open();
+      sub.open();
+      focus('sub-link');
+
+      await userEvent.keyboard('{Escape}');
+      expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([true, false]);
+      expect(document.activeElement?.id).toBe('sub-btn');
+
+      await userEvent.keyboard('{Escape}');
+      expect(top.menuList?.isOpen).toBe(false);
+      expect(document.activeElement?.id).toBe('top-btn');
+    });
+
+    it('does not depend on the order the menus were mounted in', async () => {
+      const { top, sub, focus } = await renderNested();
+      // The parent now receives the key after its submenu.
+      top.$unmount();
+      await top.$mount();
+      top.open();
+      sub.open();
+      focus('sub-link');
+
+      await userEvent.keyboard('{Escape}');
+
+      expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([true, false]);
+    });
+
+    it('closes the submenu without moving a focus that is outside of it', async () => {
+      const { top, sub, focus } = await renderNested();
+      top.open();
+      sub.open();
+      focus('top-link');
+
+      await userEvent.keyboard('{Escape}');
+
+      expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([true, false]);
+      expect(document.activeElement?.id).toBe('top-link');
+    });
+
+    it('closes one level per press in hover mode', async () => {
+      const { top, sub } = await renderNested('hover');
+      top.open();
+      sub.open();
+
+      await userEvent.keyboard('{Escape}');
+      expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([true, false]);
+
+      await userEvent.keyboard('{Escape}');
+      expect(top.menuList?.isOpen).toBe(false);
+    });
+
+    it('closes each of two independent menus', async () => {
+      const a = await render();
+      const b = await render();
+      a.menu.open();
+      b.menu.open();
+
+      await userEvent.keyboard('{Escape}');
+
+      expect([a.menu.menuList?.isOpen, b.menu.menuList?.isOpen]).toEqual([false, false]);
+    });
+  });
+
+  describe('Tab', () => {
+    it.each([
+      ['Tab', 'sub-link', '{Tab}', 'outside'],
+      ['Shift+Tab', 'top-btn', '{Shift>}{Tab}{/Shift}', 'before'],
+    ])('closes every level when %s leaves the menu', async (_, from, keys, to) => {
+      const { top, sub, focus } = await renderNested();
+      top.open();
+      sub.open();
+      focus(from);
+
+      await userEvent.keyboard(keys);
+
+      expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([false, false]);
+      expect(document.activeElement?.id).toBe(to);
+    });
+
+    it('keeps the menu open while the focus moves inside it', async () => {
+      const { top, sub, focus } = await renderNested();
+      top.open();
+      sub.open();
+      focus('top-btn');
+
+      const visited: string[] = [];
+      for (let press = 0; press < 3; press += 1) {
+        await userEvent.keyboard('{Tab}');
+        visited.push(document.activeElement!.id);
+        expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([true, true]);
+      }
+      expect(visited).toEqual(['top-link', 'sub-btn', 'sub-link']);
+    });
+
+    it('closes a submenu, not its parent, when the focus goes back to the parent list', async () => {
+      const { top, sub, focus } = await renderNested();
+      top.open();
+      sub.open();
+      focus('sub-btn');
+
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+
+      expect(document.activeElement?.id).toBe('top-link');
+      expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([true, false]);
+    });
+
+    it('stays open when the focus leaves the page', async () => {
+      const { top, focus } = await renderNested();
+      top.open();
+      focus('top-link');
+
+      (document.activeElement as HTMLElement).blur();
+
+      expect(top.menuList?.isOpen).toBe(true);
+    });
+
+    it('waits for the click when a pointer moves the focus out', async () => {
+      const { root, top, focus } = await renderNested();
+      const outside = root.querySelector<HTMLElement>('#outside')!;
+      const onFocus = vi.fn(() => top.menuList?.isOpen);
+      outside.addEventListener('focus', onFocus);
+      top.open();
+      focus('top-link');
+
+      await userEvent.click(outside);
+
+      expect(onFocus).toHaveReturnedWith(true);
+      expect(top.menuList?.isOpen).toBe(false);
+    });
+
+    it('closes in hover mode, unless the pointer is still on the menu', async () => {
+      const { top, sub, focus } = await renderNested('hover');
+      top.open();
+      sub.open();
+      focus('sub-link');
+      top.menuList!.$el.dispatchEvent(new MouseEvent('mouseenter'));
+
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement?.id).toBe('outside');
+      expect(top.menuList?.isOpen).toBe(true);
+
+      top.menuList!.$el.dispatchEvent(new MouseEvent('mouseleave'));
+      await settle();
+      expect(top.menuList?.isOpen).toBe(false);
+
+      top.open();
+      focus('top-link');
+      await userEvent.keyboard('{Shift>}{Tab}{Tab}{/Shift}');
+      expect(document.activeElement?.id).toBe('before');
+      expect(top.menuList?.isOpen).toBe(false);
     });
   });
 });
