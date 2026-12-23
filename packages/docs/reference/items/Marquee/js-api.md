@@ -67,7 +67,7 @@ Under `prefers-reduced-motion: reduce`, **the idle travel stops and the scroll-d
 
 Continuous idle motion is decorative motion nobody asked for, which is what the setting is about — and what [WCAG 2.2 SC 2.2.2](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html) asks to be pausable. Travel driven by the scroll delta is the user's own gesture: it advances only while they scroll and stops when they stop, so removing it would answer "less motion" by breaking the page instead. Neither v1 component honoured the setting at all.
 
-The query is read through the toolkit's [`usePrefersReducedMotion()`](https://js-toolkit-v4.studiometa.dev/api/services/usePrefersReducedMotion.html) service and stays subscribed, so turning the setting on mid-session stops the idle travel of a marquee that is already mounted.
+The query is read through the toolkit's [`usePrefersReducedMotion()`](https://js-toolkit.studiometa.dev/api/services/usePrefersReducedMotion.html) service and stays subscribed, so turning the setting on mid-session stops the idle travel of a marquee that is already mounted.
 
 ## Properties
 

@@ -139,7 +139,7 @@ Rebuild the observer that decides which slides are presented, and re-apply `iner
 
 ## Diagnostics
 
-Every one is a development-only warning on the [toolkit diagnostic channel](https://js-toolkit-v4.studiometa.dev/).
+Every one is a development-only warning on the [toolkit diagnostic channel](https://js-toolkit.studiometa.dev/).
 
 | Code                                | Meaning                                                                |
 | ----------------------------------- | ---------------------------------------------------------------------- |
@@ -359,7 +359,7 @@ Mirror the track's own `padding` into its `scroll-padding`, on the sides the aut
 
 ## CarouselDrag
 
-Adds pointer-drag navigation to the wrapper, built with the [`withDrag` mixin](https://js-toolkit-v4.studiometa.dev) and the `media:(pointer: fine)` [mount strategy](/guide/autoloading/#mount-strategies). It only mounts on fine-pointer devices, leaving native CSS scroll-snap to handle touch devices. Apply it to the same element as `CarouselWrapper`.
+Adds pointer-drag navigation to the wrapper, built with the [`withDrag` mixin](https://js-toolkit.studiometa.dev) and the `media:(pointer: fine)` [mount strategy](/guide/autoloading/#mount-strategies). It only mounts on fine-pointer devices, leaving native CSS scroll-snap to handle touch devices. Apply it to the same element as `CarouselWrapper`.
 
 While a gesture is running, and for the settle that follows it, the track's `scroll-snap-type` is set to `none` — a snapping track cannot be moved to a position that is not a snap point — and whatever the author declared is restored once the settle has finished.
 

@@ -4,7 +4,7 @@ title: Hoverable JS API
 
 # JS API
 
-The `Hoverable` component mixes in the pointer and animation-frame services of the [`@studiometa/js-toolkit` package](https://js-toolkit-v4.studiometa.dev) and inherits from all of their APIs.
+The `Hoverable` component mixes in the pointer and animation-frame services of the [`@studiometa/js-toolkit` package](https://js-toolkit.studiometa.dev) and inherits from all of their APIs.
 
 ## Options
 

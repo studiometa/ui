@@ -1,9 +1,8 @@
 name: release
 
-# Each merge into main releases the 2.x line from what its fragments describe:
-# prereleases while `.changelog/prerelease` exists, 2.0.0 once a pull request
-# deletes it. A manual run (`gh workflow run publish.yml --ref main -f version=major`)
-# forces a bump. The 1.x branch has its own release workflow.
+# Each merge into main releases the 2.x line from what its fragments describe,
+# as prereleases while a `.changelog/prerelease` file exists. A manual run
+# (`gh workflow run publish.yml --ref main -f version=major`) forces a bump. The 1.x branch has its own release workflow.
 # npm trusted publishing is bound to this file name: keep the publish job here.
 on:
   push:
@@ -88,6 +87,7 @@ jobs:
       pull-requests: read
     outputs:
       version: ${{ steps.release.outputs.version }}
+      prerelease: ${{ steps.release.outputs.prerelease }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -110,9 +110,8 @@ jobs:
       contents: read
       id-token: write
     env:
-      # The 1.x line owns `latest`, so every 2.x version goes to `next`.
-      # Move 2.x to `latest` when it becomes the stable line.
-      DIST_TAG: next
+      # The 1.x branch publishes to `latest-1.x` and `next-1.x`.
+      DIST_TAG: ${{ needs.release.outputs.prerelease == 'true' && 'next' || 'latest' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:

@@ -1,6 +1,6 @@
 # Autoloading
 
-`@studiometa/ui` ships a declarative autoloader entry. You import one side-effect module. The [`@studiometa/js-toolkit`](https://js-toolkit-v4.studiometa.dev) registry then finds components from their `data-component` attribute and loads each component's JavaScript when it is needed.
+`@studiometa/ui` ships a declarative autoloader entry. You import one side-effect module. The [`@studiometa/js-toolkit`](https://js-toolkit.studiometa.dev) registry then finds components from their `data-component` attribute and loads each component's JavaScript when it is needed.
 
 The autoloader works the same way with a bundler and from a CDN. The same markup runs in a bundled application, a content site, a prototype, or a CMS template. The `@studiometa/ui/autoload` entry ships JavaScript only — no Twig templates and no stylesheets. Read [Limitations](#limitations) before you use it in an application.
 
@@ -23,7 +23,7 @@ Add a module script. Import the `@studiometa/ui/autoload` entry. The import regi
 </button>
 ```
 
-The runtime scans the document for `data-component` tokens, imports the matching modules, and registers them with the [js-toolkit](https://js-toolkit-v4.studiometa.dev) runtime. The declarative contract (`data-component`, `data-ref`, `data-option-*`) is the same one that [Declarative runtime](/guide/concepts/declarative-runtime) describes.
+The runtime scans the document for `data-component` tokens, imports the matching modules, and registers them with the [js-toolkit](https://js-toolkit.studiometa.dev) runtime. The declarative contract (`data-component`, `data-ref`, `data-option-*`) is the same one that [Declarative runtime](/guide/concepts/declarative-runtime) describes.
 
 Pin an exact version in production. See [Version pinning](#version-pinning).
 
@@ -60,8 +60,8 @@ A version reference follows the package's npm tags and semver ranges:
 ```html
 <script type="module">
   import 'https://esm.sh/@studiometa/ui@latest/autoload'; // latest stable release
-  import 'https://esm.sh/@studiometa/ui@1.10.0/autoload'; // exact version
-  import 'https://esm.sh/@studiometa/ui@^1/autoload'; // semver range
+  import 'https://esm.sh/@studiometa/ui@2.0.0/autoload'; // exact version
+  import 'https://esm.sh/@studiometa/ui@^2/autoload'; // semver range
 </script>
 ```
 
@@ -162,15 +162,15 @@ registerManifest({
 });
 ```
 
-To autoload your own components from their files, build the manifest with `defineManifest` and one of the glob adapters — `fromMetaGlob` for Vite, `fromWebpackContext` for webpack — then register it the same way. See the [js-toolkit documentation](https://js-toolkit-v4.studiometa.dev) for every export.
+To autoload your own components from their files, build the manifest with `defineManifest` and one of the glob adapters — `fromMetaGlob` for Vite, `fromWebpackContext` for webpack — then register it the same way. See the [js-toolkit documentation](https://js-toolkit.studiometa.dev) for every export.
 
 ## Manual imports
 
 You can also import components directly from the CDN, without the autoloader. This suits a script that builds components itself.
 
 ```js
-import { Action, Dialog } from 'https://esm.sh/@studiometa/ui@1.10.0'; // the whole surface
-import { Action } from 'https://esm.sh/@studiometa/ui@1.10.0/Action'; // one component
+import { Action, Dialog } from 'https://esm.sh/@studiometa/ui@2.0.0'; // the whole surface
+import { Action } from 'https://esm.sh/@studiometa/ui@2.0.0/Action'; // one component
 ```
 
 Manual imports and the autoloader do not conflict, while every import on the page resolves to one js-toolkit runtime. Pin the same version everywhere.
@@ -281,5 +281,5 @@ A no-build install trades flexibility for a zero-build setup. Its constraints ar
 
 ## Next steps
 
-- [js-toolkit documentation](https://js-toolkit-v4.studiometa.dev) — the registry, manifests and mount strategies.
+- [js-toolkit documentation](https://js-toolkit.studiometa.dev) — the registry, manifests and mount strategies.
 - [Declarative runtime](/guide/concepts/declarative-runtime) — the `data-component` / `data-option-*` contract.

@@ -481,7 +481,7 @@ Emitted last, exactly once per request.
 
 ## The `js-toolkit:dom:update` protocol event
 
-Before it applies the content, `Fetch` dispatches the bubbling `js-toolkit:dom:update` event of [`@studiometa/js-toolkit`](https://js-toolkit-v4.studiometa.dev/api/dom/domUpdate.html). It is a shared protocol event that announces an imminent DOM change, not a `fetch-*` event. A restore with no instance left on the page dispatches it on the first element that the `selector` of the entry matches, or on `document.documentElement`.
+Before it applies the content, `Fetch` dispatches the bubbling `js-toolkit:dom:update` event of [`@studiometa/js-toolkit`](https://js-toolkit.studiometa.dev/api/dom/domUpdate.html). It is a shared protocol event that announces an imminent DOM change, not a `fetch-*` event. A restore with no instance left on the page dispatches it on the first element that the `selector` of the entry matches, or on `document.documentElement`.
 
 **Detail**
 

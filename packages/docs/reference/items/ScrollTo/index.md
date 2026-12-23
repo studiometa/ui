@@ -4,7 +4,7 @@ badges: [JS]
 
 # ScrollTo <Badges :texts="$frontmatter.badges" />
 
-The `ScrollTo` component is a small interface to the `scrollTo` utility function from the [@studiometa/js-toolkit package](https://js-toolkit-v4.studiometa.dev).
+The `ScrollTo` component is a small interface to the `scrollTo` utility function from the [@studiometa/js-toolkit package](https://js-toolkit.studiometa.dev).
 
 ::: warning
 It should be used on `<a>` elements only.
