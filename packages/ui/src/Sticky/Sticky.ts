@@ -53,7 +53,7 @@ export class Sticky<T extends BaseProps = BaseProps> extends withResize(withScro
    * `mounted()` cycle. Measuring from `added` covers both orders.
    */
   sentinels: ChildrenCollection<Sentinel> = this.$watchChildren<Sentinel>('Sentinel', {
-    added: () => this.setSentinelSize(),
+    added: () => this.__initializePosition(),
   });
 
   get sentinel(): Sentinel | undefined {
@@ -70,6 +70,10 @@ export class Sticky<T extends BaseProps = BaseProps> extends withResize(withScro
 
   set y(value: number) {
     this.$refs.inner.style.transform = `translateY(${value}px) translateZ(0px)`;
+  }
+
+  mounted(): void {
+    this.__initializePosition();
   }
 
   resized(): void {
@@ -95,6 +99,33 @@ export class Sticky<T extends BaseProps = BaseProps> extends withResize(withScro
     const { entry } = payload;
     this.isSticky = Boolean(entry && entry.isIntersecting && entry.boundingClientRect.y < 0);
     this.setPosition();
+  }
+
+  /**
+   * Size the sentinel, then read whether the element is already stuck.
+   *
+   * The sentinel only reports a crossing. When it mounts first, its initial
+   * event is gone before this component listens, and a page that is already
+   * scrolled gives no other one until the user scrolls back. The geometry is
+   * read in the `read` phase, once every instance of the batch has written its
+   * size, and it follows the rule of `onSentinelIntersected()`.
+   *
+   * Called on mount and when a sentinel appears, because either can come first.
+   * @private
+   */
+  __initializePosition(): void {
+    const { sentinel } = this;
+
+    if (!sentinel || !this.$isMounted) {
+      return;
+    }
+
+    this.setSentinelSize();
+    this.$read(() => {
+      const { top, bottom } = sentinel.$el.getBoundingClientRect();
+      this.isSticky = top < 0 && bottom >= 0;
+      this.$write(() => this.setPosition());
+    });
   }
 
   /** Hide the sticky component when another one is sticky. */
