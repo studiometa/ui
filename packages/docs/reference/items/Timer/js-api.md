@@ -74,6 +74,8 @@ All events are dispatched as bubbling `CustomEvent`s on the component's element,
 | `timer-resume` | a paused countdown resumes.                                       |
 | `timer-stop`   | the countdown is stopped without completing.                      |
 
+With `autostart`, the countdown starts on mount, but its first `timer-start` waits until the DOM has settled, which means that every pending import and mount has finished. An `Action` on the same element therefore receives it. If the countdown ends, pauses or stops before that, `timer-start` is emitted just before the other event.
+
 <!-- prettier-ignore-start -->
 ```html {4}
 <div
