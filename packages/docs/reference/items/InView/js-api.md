@@ -4,7 +4,7 @@ title: InView JS API
 
 # JS API
 
-The `InView` class is a plain [`Base`](https://js-toolkit-v4.studiometa.dev) component declaring the `in-view` mount strategy. The registry owns the observer, so the class holds no state of its own: it emits on mount and on unmount.
+The `InView` class is a plain [`Base`](https://js-toolkit.studiometa.dev) component declaring the `in-view` mount strategy. The registry owns the observer, so the class holds no state of its own: it emits on mount and on unmount.
 
 ## Events
 

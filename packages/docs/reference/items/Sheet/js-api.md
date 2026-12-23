@@ -5,7 +5,7 @@ outline: deep
 
 # JS API
 
-The `Sheet` component uses the [`withInView`](https://js-toolkit-v4.studiometa.dev/api/services/mixins.html) and [`withRaf`](https://js-toolkit-v4.studiometa.dev/api/services/mixins.html) mixins of the [`@studiometa/js-toolkit` package](https://js-toolkit-v4.studiometa.dev) and implements the [`Transitionable`](/reference/items/Transition/) contract that [`Dialog`](/reference/items/Dialog/) calls.
+The `Sheet` component uses the [`withInView`](https://js-toolkit.studiometa.dev/api/services/mixins.html) and [`withRaf`](https://js-toolkit.studiometa.dev/api/services/mixins.html) mixins of the [`@studiometa/js-toolkit` package](https://js-toolkit.studiometa.dev) and implements the [`Transitionable`](/reference/items/Transition/) contract that [`Dialog`](/reference/items/Dialog/) calls.
 
 ## Options
 
@@ -86,7 +86,7 @@ Set on the root element **only** where `animation-timeline: view()` is not suppo
 
 ## Diagnostics
 
-Every one is a development-only warning on the [toolkit diagnostic channel](https://js-toolkit-v4.studiometa.dev/).
+Every one is a development-only warning on the [toolkit diagnostic channel](https://js-toolkit.studiometa.dev/).
 
 | Code                         | Meaning                                                       |
 | ---------------------------- | ------------------------------------------------------------- |

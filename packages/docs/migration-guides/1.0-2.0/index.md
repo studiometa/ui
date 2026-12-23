@@ -1,6 +1,6 @@
 # v1.x → v2.x
 
-v2 runs on [`@studiometa/js-toolkit` v4](https://js-toolkit-v4.studiometa.dev/). It removes seven component families, renames three components, rewrites `Tabs`, redesigns `Cursor` around published CSS hooks, gives `Carousel` an accessibility contract, gives `Fetch` one model for requests, history and the lifecycle, and changes every event payload. There is no compatibility layer.
+v2 runs on [`@studiometa/js-toolkit` v4](https://js-toolkit.studiometa.dev/). It removes seven component families, renames three components, rewrites `Tabs`, redesigns `Cursor` around published CSS hooks, gives `Carousel` an accessibility contract, gives `Fetch` one model for requests, history and the lifecycle, and changes every event payload. There is no compatibility layer.
 
 [[toc]]
 
@@ -17,7 +17,7 @@ v2 runs on [`@studiometa/js-toolkit` v4](https://js-toolkit-v4.studiometa.dev/).
       }
    ```
 
-2. Read [the js-toolkit v3 → v4 guide](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html). It is the larger half of this migration. [Summary below](#js-toolkit-v4-changes-that-reach-your-code).
+2. Read [the js-toolkit v3 → v4 guide](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html). It is the larger half of this migration. [Summary below](#js-toolkit-v4-changes-that-reach-your-code).
 3. Replace the [removed components](#removed-components).
 4. Rename the [renamed components](#renamed-components).
 5. Replace `LargeText` and `CircularMarquee` with the [merged `Marquee`](#merged-components).
@@ -880,7 +880,7 @@ Removed events:
 
 **`Disclosure` no longer writes its open state back to the DOM.** `data-option-open` is still an input option. A stylesheet selecting `[data-option-open]` after the first render must select `[aria-expanded="true"]` instead.
 
-**`Dialog`'s `waitUntil` takes a different transitioner.** The events still bubble and the attribute wiring is unchanged. v1 accepted an object with `enter()` and `leave()`; v2 uses [`emitExtendable()`](https://js-toolkit-v4.studiometa.dev/api/dom/emitExtendable.html), which looks up a method named after the event. Pass a function for any other pair of names:
+**`Dialog`'s `waitUntil` takes a different transitioner.** The events still bubble and the attribute wiring is unchanged. v1 accepted an object with `enter()` and `leave()`; v2 uses [`emitExtendable()`](https://js-toolkit.studiometa.dev/api/dom/emitExtendable.html), which looks up a method named after the event. Pass a function for any other pair of names:
 
 ```diff
 - event.detail.waitUntil(view);
@@ -925,16 +925,16 @@ Every dropped or renamed component takes its subpath with it. New subpaths: `/Ab
 
 ## js-toolkit v4 changes that reach your code
 
-Each is covered in full by [the js-toolkit v3 → v4 guide](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html).
+Each is covered in full by [the js-toolkit v3 → v4 guide](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html).
 
-- **[`createApp()` is removed.](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#createapp-is-removed)** Register the components a page uses.
-- **[`registerComponent()` takes one argument.](https://js-toolkit-v4.studiometa.dev/api/registry/registerComponent.html)** Subclass to register under another name.
-- **[`$children` and `$parent` are removed.](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#parent-children-and-root-are-removed)** Use `$query()`, `$closest()` or `$watchChildren()`.
-- **[`destroyed()` becomes `unmounted()`](https://js-toolkit-v4.studiometa.dev/guide/introduction/lifecycle-hooks.html)**, or return a cleanup function from `mounted()`. `updated()` is removed.
-- **[`config.emits` becomes a type.](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#config-emits-is-a-type-now)** Declare `$emits` on your props type.
-- **[`$options` is read-only.](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#options-is-read-only)** Write the attribute, or keep a private field.
-- **[Every option is responsive.](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#responsive-options-lose-the-list-syntax)** `withResponsiveOptions` is removed. `data-option-mode:xxs:xs:s="click"` becomes `data-option-mode="click"` plus `data-option-mode:m="hover"`.
-- **[A boolean option reads presence.](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#a-boolean-option-reads-presence)** `data-option-modal="false"` is `true`. Remove the attribute, or use `data-option-no-modal` for a true-default option. A Twig template must write the attribute conditionally.
-- **[`Object` and `Array` defaults must be factories.](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#non-primitive-defaults-must-be-factories)** `default: {}` becomes `default: () => ({})`.
-- **[`data-load` becomes `data-mount`](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#data-load-becomes-data-mount)**. `withMountWhenInView` becomes `data-mount="visible"`; the observer margin is a suffix, `data-mount="in-view:50%"`.
-- **[Handler payloads are one object.](https://js-toolkit-v4.studiometa.dev/guide/migration/v3-to-v4.html#handler-payloads-are-one-object)** `onItemClick(event, index)` becomes `onItemClick({ event, target, index })`.
+- **[`createApp()` is removed.](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#createapp-is-removed)** Register the components a page uses.
+- **[`registerComponent()` takes one argument.](https://js-toolkit.studiometa.dev/api/registry/registerComponent.html)** Subclass to register under another name.
+- **[`$children` and `$parent` are removed.](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#parent-children-and-root-are-removed)** Use `$query()`, `$closest()` or `$watchChildren()`.
+- **[`destroyed()` becomes `unmounted()`](https://js-toolkit.studiometa.dev/guide/introduction/lifecycle-hooks.html)**, or return a cleanup function from `mounted()`. `updated()` is removed.
+- **[`config.emits` becomes a type.](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#config-emits-is-a-type-now)** Declare `$emits` on your props type.
+- **[`$options` is read-only.](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#options-is-read-only)** Write the attribute, or keep a private field.
+- **[Every option is responsive.](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#responsive-options-lose-the-list-syntax)** `withResponsiveOptions` is removed. `data-option-mode:xxs:xs:s="click"` becomes `data-option-mode="click"` plus `data-option-mode:m="hover"`.
+- **[A boolean option reads presence.](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#a-boolean-option-reads-presence)** `data-option-modal="false"` is `true`. Remove the attribute, or use `data-option-no-modal` for a true-default option. A Twig template must write the attribute conditionally.
+- **[`Object` and `Array` defaults must be factories.](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#non-primitive-defaults-must-be-factories)** `default: {}` becomes `default: () => ({})`.
+- **[`data-load` becomes `data-mount`](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#data-load-becomes-data-mount)**. `withMountWhenInView` becomes `data-mount="visible"`; the observer margin is a suffix, `data-mount="in-view:50%"`.
+- **[Handler payloads are one object.](https://js-toolkit.studiometa.dev/guide/migration/v3-to-v4.html#handler-payloads-are-one-object)** `onItemClick(event, index)` becomes `onItemClick({ event, target, index })`.

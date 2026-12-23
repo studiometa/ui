@@ -12,7 +12,7 @@ The project publishes behavior, templates and integrations through separate pack
 | [`@studiometa/ui-motion`](https://www.npmjs.com/package/@studiometa/ui-motion) | Declarative js-toolkit components for the Motion animation library             | Your interface animates elements with Motion                               |
 | [`@studiometa/ui-gsap`](https://www.npmjs.com/package/@studiometa/ui-gsap)     | Declarative js-toolkit components for GSAP tweens, timelines and ScrollTrigger | Your interface animates elements with GSAP                                 |
 
-The JavaScript packages are ESM-only and use [`@studiometa/js-toolkit`](https://js-toolkit-v4.studiometa.dev) v4 as their component runtime. `@studiometa/ui-mapbox` also expects `mapbox-gl`; its geocoder integration has an optional peer dependency. `@studiometa/ui-motion` expects `motion`. `@studiometa/ui-gsap` expects `gsap`.
+The JavaScript packages are ESM-only and use [`@studiometa/js-toolkit`](https://js-toolkit.studiometa.dev) v4 as their component runtime. `@studiometa/ui-mapbox` also expects `mapbox-gl`; its geocoder integration has an optional peer dependency. `@studiometa/ui-motion` expects `motion`. `@studiometa/ui-gsap` expects `gsap`.
 
 The NPM and Composer distributions use the same template sources from `packages/ui`. NPM exposes those source files to JavaScript build tools, while the Composer extension registers them with Twig through namespace-based lookup. Install the distribution used by your rendering pipeline; projects combining JavaScript behavior with Twig normally install both.
 

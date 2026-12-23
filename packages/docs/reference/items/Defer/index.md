@@ -27,7 +27,7 @@ registerComponent(Defer);
 :::
 
 ::: warning Orchestration
-The content is fetched when the component is mounted. Use the `data-mount` attribute to pick one of the [js-toolkit mount strategies](https://js-toolkit-v4.studiometa.dev/) — `visible`, `in-view`, `idle`, `interaction` or `media:<query>` — for a fine grained loading strategy.
+The content is fetched when the component is mounted. Use the `data-mount` attribute to pick one of the [js-toolkit mount strategies](https://js-toolkit.studiometa.dev/) — `visible`, `in-view`, `idle`, `interaction` or `media:<query>` — for a fine grained loading strategy.
 :::
 
 ::: tip Renamed in v2

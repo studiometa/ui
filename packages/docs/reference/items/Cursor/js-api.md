@@ -4,7 +4,7 @@ title: Cursor JS API
 
 # JS API
 
-The `Cursor` component extends the [`Base` class](https://js-toolkit-v4.studiometa.dev) using the pointer service. It inherits its API.
+The `Cursor` component extends the [`Base` class](https://js-toolkit.studiometa.dev) using the pointer service. It inherits its API.
 
 It does one thing JavaScript is needed for — read the pointer and damp its position — and publishes the result on its own element. Everything visual is CSS.
 
@@ -82,7 +82,7 @@ A press over a growing element keeps its `grow`, and `down` stays available as a
 
 ## Diagnostics
 
-A development-only warning on the [toolkit diagnostic channel](https://js-toolkit-v4.studiometa.dev/).
+A development-only warning on the [toolkit diagnostic channel](https://js-toolkit.studiometa.dev/).
 
 | Code                      | Meaning                                                   |
 | ------------------------- | --------------------------------------------------------- |

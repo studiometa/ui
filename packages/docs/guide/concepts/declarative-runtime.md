@@ -4,7 +4,7 @@ JavaScript components are registered in an application entry point and mounted f
 
 ## Register components
 
-Use [`registerComponent`](https://js-toolkit-v4.studiometa.dev/api/registry/registerComponent.html) for one component or `registerComponents` for several:
+Use [`registerComponent`](https://js-toolkit.studiometa.dev/api/registry/registerComponent.html) for one component or `registerComponents` for several:
 
 ```js
 import { registerComponents } from '@studiometa/js-toolkit';
