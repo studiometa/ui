@@ -319,11 +319,21 @@ On a form, a given destination is used as it is: the method and the body of the 
 
 The promise resolves with the [outcome](#fetch-after) once the request has ended, after the DOM change. It never rejects.
 
+To load content once, when the element scrolls into view, delay the mount with `data-mount="visible"` and call the method from the [`mounted` event of `Action`](../Action/js-api.md#reserved-events):
+
 ```html
-<div data-component="Action InView Fetch" data-option-src="/path" data-on:in-view="Fetch.fetch()">
+<div
+  data-component="Action Fetch"
+  data-mount="visible"
+  data-option-src="/path"
+  data-on:mounted="Fetch.fetch()">
   …
 </div>
 ```
+
+::: warning Lazy imports
+This needs `Action` and `Fetch` to be registered already when the element enters the viewport. With [autoloading](/guide/autoloading/), `data-mount="visible"` delays their imports too, and `mounted` does not wait for the import of `Fetch`. Use [`InViewOnce`](../InViewOnce/index.md) there: `data-component="Action InViewOnce Fetch"` with `data-on:in-view="Fetch.fetch()"`.
+:::
 
 ### `abort(reason?: unknown)`
 
