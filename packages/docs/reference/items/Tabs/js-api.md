@@ -148,6 +148,8 @@ Emitted when a tab stops being the selected one, before its panel's transitions 
 | <kbd>Enter</kbd> / <kbd>Space</kbd> | Select the focused tab                                                   |
 | <kbd>Tab</kbd>                      | Leave the tab list for the selected panel                                |
 
+In a right to left list, <kbd>←</kbd> goes to the next tab and <kbd>→</kbd> to the previous one, as the tabs are displayed. The component reads the computed CSS `direction` of the `list` ref on each key press, so `dir="rtl"` on any ancestor is enough. The keys of a vertical list, <kbd>Home</kbd> and <kbd>End</kbd> do not change.
+
 ## Types
 
 ### `TabsEventPayload`
