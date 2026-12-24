@@ -10,6 +10,8 @@ registerComponents(Tabs, Transition);
 afterEach(resetDom);
 
 interface TabsOptions {
+  /** How many tabs to render. */
+  count?: number;
   /** Extra attributes on the root element, e.g. `data-option-activation="manual"`. */
   attributes?: string;
   /** Extra attributes on the `list` ref, e.g. `aria-orientation="vertical"`. */
@@ -27,6 +29,7 @@ interface TabsOptions {
 }
 
 function tabsHtml({
+  count = 3,
   attributes = '',
   listAttributes = '',
   transitionOn = -1,
@@ -35,7 +38,7 @@ function tabsHtml({
   unnamed = false,
   withoutList = false,
 }: TabsOptions = {}): string {
-  const indexes = [0, 1, 2];
+  const indexes = Array.from({ length: count }, (_, index) => index);
   const buttons = indexes
     .map(
       (index) =>
@@ -176,6 +179,68 @@ describe('The Tabs component', () => {
 
     press(btn[0], 'ArrowDown');
     expect(tabs.currentIndex).toBe(1);
+  });
+
+  describe('from right to left', () => {
+    it('swaps the horizontal arrow keys, wrapping at both ends.', async () => {
+      const tabs = await render({ listAttributes: 'dir="rtl"' });
+      tabs.$refs.btn[0].focus();
+
+      const visited: number[] = [];
+      for (const key of ['ArrowLeft', 'ArrowLeft', 'ArrowLeft', 'ArrowRight', 'ArrowRight']) {
+        await userEvent.keyboard(`{${key}}`);
+        expect(document.activeElement).toBe(tabs.$refs.btn[tabs.currentIndex]);
+        visited.push(tabs.currentIndex);
+      }
+
+      expect(visited).toEqual([1, 2, 0, 2, 1]);
+    });
+
+    it('reads the computed direction on each key press.', async () => {
+      const tabs = await render();
+      const parent = tabs.$el.parentElement!;
+      tabs.$refs.btn[0].focus();
+
+      parent.style.direction = 'rtl';
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(tabs.currentIndex).toBe(1);
+
+      parent.style.direction = 'ltr';
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(tabs.currentIndex).toBe(0);
+    });
+
+    it('skips the disabled tabs.', async () => {
+      const tabs = await render({ count: 4, listAttributes: 'dir="rtl"', disabled: [1] });
+      tabs.$refs.btn[0].focus();
+
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(tabs.currentIndex).toBe(2);
+      await userEvent.keyboard('{ArrowRight}');
+      expect(tabs.currentIndex).toBe(0);
+    });
+
+    it('does not change Home and End.', async () => {
+      const tabs = await render({ listAttributes: 'dir="rtl"' });
+      tabs.$refs.btn[0].focus();
+
+      await userEvent.keyboard('{End}');
+      expect(tabs.currentIndex).toBe(2);
+      await userEvent.keyboard('{Home}');
+      expect(tabs.currentIndex).toBe(0);
+    });
+
+    it('does not change the keys of a vertical list.', async () => {
+      const tabs = await render({ listAttributes: 'dir="rtl" aria-orientation="vertical"' });
+      tabs.$refs.btn[0].focus();
+
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(tabs.currentIndex).toBe(0);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(tabs.currentIndex).toBe(1);
+      await userEvent.keyboard('{ArrowUp}');
+      expect(tabs.currentIndex).toBe(0);
+    });
   });
 
   it('moves the focus without selecting under manual activation.', async () => {

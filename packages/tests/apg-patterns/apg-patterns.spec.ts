@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { checkPattern } from '@ui-sdk/core/testing';
-import { registerComponents } from '@studiometa/js-toolkit';
+import { getInstance, registerComponents } from '@studiometa/js-toolkit';
 import { mount, resetDom } from '@studiometa/js-toolkit/test';
+import { Dialog } from '#private/Dialog/Dialog.js';
 import { Disclosure } from '#private/Disclosure/Disclosure.js';
 import { DisclosureGroup } from '#private/Disclosure/DisclosureGroup.js';
 import { Menu, MenuBtn, MenuList } from '#private/Menu/index.js';
 import { Tabs } from '#private/Tabs/Tabs.js';
 
-registerComponents(Disclosure, DisclosureGroup, Menu, MenuBtn, MenuList, Tabs);
+registerComponents(Dialog, Disclosure, DisclosureGroup, Menu, MenuBtn, MenuList, Tabs);
 
 afterEach(resetDom);
 
@@ -58,11 +59,28 @@ describe('The tabs pattern', () => {
     ['automatic activation', {}],
     ['manual activation', { attributes: 'data-option-activation="manual"' }],
     ['a vertical list', { listAttributes: 'aria-orientation="vertical"' }],
+    ['a right to left list', { listAttributes: 'dir="rtl"' }],
+    ['a right to left list and a disabled tab', { listAttributes: 'dir="rtl"', disabled: 1 }],
     ['a disabled first tab', { disabled: 0 }],
     ['a disabled middle tab', { disabled: 1 }],
     ['a disabled last tab', { disabled: 2 }],
   ])('is followed by `Tabs` with %s', async (_, options) => {
     await expect(checkPattern(await mount(tabsHtml(options)), 'tabs')).resolves.toBeUndefined();
+  });
+});
+
+describe('The dialog pattern', () => {
+  it('is followed by a non-modal `Dialog`', async () => {
+    const root = await mount(`
+      <button type="button">Filters</button>
+      <dialog data-component="Dialog" data-option-no-modal aria-label="Filters">
+        <button type="button">Apply</button>
+        <button type="button">Reset</button>
+      </dialog>`);
+    root.querySelector('button')!.focus();
+    const dialog = root.querySelector('dialog')!;
+    await getInstance<Dialog>(dialog, 'Dialog')!.open();
+    await expect(checkPattern(dialog, 'dialog')).resolves.toBeUndefined();
   });
 });
 

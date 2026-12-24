@@ -1,4 +1,5 @@
 import { Base } from '@studiometa/js-toolkit/Base';
+import { useKey } from '@studiometa/js-toolkit/useKey';
 import { withKey } from '@studiometa/js-toolkit/withKey';
 import type {
   BaseConfig,
@@ -20,8 +21,8 @@ export type MenuProps = BaseProps & {
  * A disclosure menu orchestrating a `MenuBtn` toggle button and a
  * collapsible `MenuList`. The `mode` option chooses whether it opens on
  * click or on hover, and it wires up ARIA attributes, keyboard handling
- * (Enter/Escape), click-outside dismissal and mutual closing of sibling
- * submenus.
+ * (Enter/Escape), dismissal when a click or Tab goes outside, and mutual closing
+ * of sibling submenus.
  *
  * `menuBtn`/`menuList` filter their `$watchChildren` collections down to the
  * child whose nearest `Menu` ancestor is this one, because a nested submenu's
@@ -96,12 +97,36 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
     }
 
     if (ESC) {
-      this.close();
+      this.__closeInnermost();
       return;
     }
 
     if (!this.shouldReactOnClick && ENTER && isBtnFocused && !this.__ignoreEnter) {
       this.toggle();
+    }
+  }
+
+  /**
+   * Close when Tab moves the focus out of the whole menu, nested menus included.
+   *
+   * Only Tab: a pointer moves the focus on press, and closing the list there
+   * could shift the page under it before the click lands. `onDocumentClick()`
+   * closes the menu in that case. A `null` target is not a move, the focus left
+   * the page. In hover mode a hovered menu stays open until the pointer leaves.
+   */
+  onFocusout({ relatedTarget }: FocusEvent): void {
+    // Read from the service and not from `keyed()`: a focus trap can move the
+    // focus before this instance has received the key.
+    const { TAB, isDown } = useKey().props();
+
+    if (
+      TAB &&
+      isDown &&
+      relatedTarget &&
+      !this.$el.contains(relatedTarget as Node) &&
+      (this.shouldReactOnClick || !this.isHover)
+    ) {
+      this.close();
     }
   }
 
@@ -157,6 +182,28 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
 
   toggle(): void {
     void this.menuList?.toggle();
+  }
+
+  /**
+   * Close the deepest open level only, so each Escape goes one level up.
+   *
+   * Every `Menu` receives the key, in no guaranteed order. Only the outermost
+   * one acts, for its whole tree: a parent deciding for itself could see its
+   * submenu already closed by the same press, and close too.
+   * @private
+   */
+  __closeInnermost(): void {
+    if (this.$closest('Menu')) {
+      return;
+    }
+
+    const opened = [this, ...this.$query<Menu>('Menu')].filter((menu) => menu.menuList?.isOpen);
+
+    for (const menu of opened) {
+      if (!opened.some((other) => other !== menu && menu.$el.contains(other.$el))) {
+        menu.close();
+      }
+    }
   }
 
   /**

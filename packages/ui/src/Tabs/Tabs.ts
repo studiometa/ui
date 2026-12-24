@@ -135,6 +135,23 @@ export class Tabs<T extends BaseProps = BaseProps> extends Base<T & TabsProps> {
   }
 
   /**
+   * The arrow keys going to the next and to the previous tab. In a horizontal
+   * list they follow the reading direction, read when a key is pressed because
+   * the page can change it at any time.
+   * @private
+   */
+  get __arrowKeys(): { next: string; previous: string } {
+    const { orientation } = this;
+    const next = KEY_NEXT[orientation];
+    const previous = KEY_PREVIOUS[orientation];
+    const isReversed =
+      orientation === 'horizontal' &&
+      getComputedStyle(this.$refs.list ?? this.$el).direction === 'rtl';
+
+    return isReversed ? { next: previous, previous: next } : { next, previous };
+  }
+
+  /**
    * Wire the ARIA relationships and apply the initial selection.
    */
   mounted(): MountedReturn {
@@ -181,12 +198,12 @@ export class Tabs<T extends BaseProps = BaseProps> extends Base<T & TabsProps> {
    */
   onBtnKeydown({ event, index }: { event: Event; index: number }): void {
     const { key } = event as KeyboardEvent;
-    const { orientation } = this;
+    const { next, previous } = this.__arrowKeys;
     let target: number;
 
-    if (key === KEY_NEXT[orientation]) {
+    if (key === next) {
       target = this.__findEnabledIndex(index + 1, 1);
-    } else if (key === KEY_PREVIOUS[orientation]) {
+    } else if (key === previous) {
       target = this.__findEnabledIndex(index - 1, -1);
     } else if (key === KEY_HOME) {
       target = this.__findEnabledIndex(0, 1);

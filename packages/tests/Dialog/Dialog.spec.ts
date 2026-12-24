@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { getInstance, registerComponent, type ExtendableDetail } from '@studiometa/js-toolkit';
-import { captureDiagnostics, resetDom, settle, waitFor } from '@studiometa/js-toolkit/test';
+import { captureDiagnostics, mount, resetDom, settle, waitFor } from '@studiometa/js-toolkit/test';
 import { Transition } from '#private/Transition/Transition.js';
 import { Dialog } from '#private/Dialog/Dialog.js';
+import { Menu } from '#private/Menu/Menu.js';
 
 registerComponent(Dialog);
+registerComponent(Menu);
 
 /** A promise plus the handle that settles it, so a test controls the timing. */
 function deferred() {
@@ -192,6 +194,146 @@ describe('Dialog — the keyboard', () => {
     await waitFor(() => !el.open);
 
     expect(document.activeElement).toBe(trigger);
+  });
+});
+
+describe('Dialog — Escape on the non-modal path', () => {
+  /** Mount dialogs after a trigger that has the focus. */
+  async function renderDialogs(html: string) {
+    const root = await mount(`<button id="trigger">Trigger</button>${html}`);
+    root.querySelector<HTMLElement>('#trigger')!.focus();
+    return {
+      root,
+      get: (id: string) => getInstance<Dialog>(root.querySelector(`#${id}`)!, 'Dialog')!,
+      /** The ids of the open dialogs. */
+      opened: () => [...root.querySelectorAll('dialog[open]')].map((el) => el.id),
+    };
+  }
+
+  function dialogHtml(id: string, attributes = '', content = ''): string {
+    return `<dialog data-component="Dialog" id="${id}" ${attributes}><button>${id}</button>${content}</dialog>`;
+  }
+
+  const nonModal = 'data-option-no-modal';
+
+  it('closes through `close()` and restores the focus and the scroll', async () => {
+    const { root, get, opened } = await renderDialogs(dialogHtml('a', nonModal));
+    const { promise, resolve } = deferred();
+    extend(get('a').$el, 'close', promise);
+    await get('a').open();
+
+    await userEvent.keyboard('{Escape}');
+    expect(opened()).toEqual(['a']);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+
+    resolve();
+    await waitFor(() => opened().length === 0);
+    expect(document.documentElement.style.overflow).toBe('');
+    expect(document.activeElement).toBe(root.querySelector('#trigger'));
+  });
+
+  it('leaves Escape alone when it does not trap the focus', async () => {
+    const { get, opened } = await renderDialogs(
+      dialogHtml('a', `${nonModal} data-option-no-trap-focus`),
+    );
+    await get('a').open();
+
+    await userEvent.keyboard('{Escape}');
+    await settle();
+
+    expect(opened()).toEqual(['a']);
+  });
+
+  it('leaves Escape to a widget that has already handled it', async () => {
+    const { get, opened } = await renderDialogs(dialogHtml('a', nonModal));
+    await get('a').open();
+    get('a').$el.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(opened()).toEqual(['a']);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => opened().length === 0);
+  });
+
+  it('closes a modal dialog once', async () => {
+    const { get, opened } = await renderDialogs(dialogHtml('a'));
+    await get('a').open();
+    const close = vi.spyOn(get('a'), 'close');
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => opened().length === 0);
+
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['a modal dialog opened on top of it', dialogHtml('a', nonModal) + dialogHtml('b')],
+    ['a modal dialog inside it', dialogHtml('a', nonModal, dialogHtml('b'))],
+    ['a non-modal dialog inside it', dialogHtml('a', nonModal, dialogHtml('b', nonModal))],
+    ['itself when it is inside a modal dialog', dialogHtml('a', '', dialogHtml('b', nonModal))],
+  ])('closes only %s on the first press', async (_, html) => {
+    const { get, opened } = await renderDialogs(html);
+    await get('a').open();
+    await get('b').open();
+    expect(opened()).toEqual(['a', 'b']);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => opened().length < 2);
+    await settle();
+    expect(opened()).toEqual(['a']);
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => opened().length === 0);
+  });
+
+  it('closes an open menu inside it first', async () => {
+    const { root, get, opened } = await renderDialogs(
+      dialogHtml(
+        'a',
+        nonModal,
+        `<div data-component="Menu" id="menu">
+          <button data-component="MenuBtn" id="btn">Menu</button>
+          <ul data-component="MenuList"><li><a href="#" id="item">Item</a></li></ul>
+        </div>`,
+      ),
+    );
+    const menu = getInstance<Menu>(root.querySelector('#menu')!, 'Menu')!;
+    await get('a').open();
+    menu.open();
+    root.querySelector<HTMLElement>('#item')!.focus();
+
+    await userEvent.keyboard('{Escape}');
+    await settle();
+    expect(menu.menuList?.isOpen).toBe(false);
+    expect(opened()).toEqual(['a']);
+    expect(document.activeElement?.id).toBe('btn');
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => opened().length === 0);
+  });
+
+  it('closes an open menu when its focus trap moves the focus out of it', async () => {
+    const { root, get } = await renderDialogs(
+      dialogHtml(
+        'a',
+        nonModal,
+        `<div data-component="Menu" id="menu">
+          <button data-component="MenuBtn">Menu</button>
+          <ul data-component="MenuList"><li><a href="#" id="item">Item</a></li></ul>
+        </div>`,
+      ),
+    );
+    const menu = getInstance<Menu>(root.querySelector('#menu')!, 'Menu')!;
+    await get('a').open();
+    menu.open();
+    root.querySelector<HTMLElement>('#item')!.focus();
+
+    await userEvent.keyboard('{Tab}');
+
+    expect(document.activeElement?.textContent).toBe('a');
+    expect(menu.menuList?.isOpen).toBe(false);
   });
 });
 
