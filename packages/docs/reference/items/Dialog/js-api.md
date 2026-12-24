@@ -61,6 +61,8 @@ A non-modal dialog that does not trap the focus is a part of the page like any o
 
 To keep a modal dialog open on <kbd>Esc</kbd>, override `onCancel()` in a subclass. The browser also sends `cancel` for close requests that have no key, for example the back gesture on Android.
 
+A file input inside the dialog also sends a `cancel` event, which bubbles, when the user closes its file picker without a new choice. The dialog ignores it and stays open. An `onCancel()` override receives this event too: compare `event.target` with `this.$el` to tell them apart.
+
 ### One press closes one surface
 
 The dialog uses [`onEscape()`](https://js-toolkit.studiometa.dev/utils/escape.html) from `@studiometa/js-toolkit`, like [`Menu`](/reference/items/Menu/). All open surfaces share one order, and a press closes only the last one that was opened with `open()`:

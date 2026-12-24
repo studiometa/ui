@@ -567,6 +567,33 @@ describe('Dialog — the extendable open and close events', () => {
   });
 });
 
+describe('Dialog — a file input inside it', () => {
+  /** A file input sends a bubbling `cancel` when the user dismisses its picker. */
+  for (const modal of [true, false]) {
+    it(`stays open when the picker is cancelled, ${modal ? 'modal' : 'non-modal'}`, async () => {
+      const el = render({ modal, withTransition: false });
+      const input = document.createElement('input');
+      input.type = 'file';
+      el.append(input);
+      await settle();
+      await getInstance<Dialog>(el, 'Dialog')!.open();
+
+      const event = new Event('cancel', { bubbles: true });
+      const onClose = vi.fn();
+      el.addEventListener('close', onClose);
+      input.dispatchEvent(event);
+      await settle();
+
+      expect(el.open).toBe(true);
+      expect(onClose).not.toHaveBeenCalled();
+      expect(document.documentElement.style.overflow).toBe('hidden');
+
+      await userEvent.keyboard('{Escape}');
+      await waitFor(() => !el.open);
+    });
+  }
+});
+
 describe('Dialog — the page scroll', () => {
   it('keeps the page locked while a second dialog is still open', async () => {
     const first = render({ withTransition: false });
