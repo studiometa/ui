@@ -65,6 +65,29 @@ On the non-modal path, one press closes one thing. The dialog ignores <kbd>Esc</
 - a [`Menu`](/reference/items/Menu/) inside it is open: the first press closes the menu, the next one the dialog;
 - a listener has called `preventDefault()` on the `keydown` event. Do this in a widget of your own that uses <kbd>Esc</kbd> inside the dialog.
 
+## When the browser closes the dialog
+
+Some closes do not go through `close()`:
+
+- a `<form method="dialog">` inside the dialog is submitted;
+- a script calls the native `dialog.close()` on the element;
+- the browser forces a close request. Chromium does this on <kbd>Esc</kbd> when the user has not interacted with the page since the dialog opened: its `cancel` event cannot be prevented.
+
+The component then cleans up when the native `close` event arrives: it unlocks the scroll, releases the focus trap, and calls `leave()` on the transition children so that the next `open()` can enter them again. The browser restores the focus.
+
+This close is instant. The dialog is already hidden, so **the leave transitions cannot be seen, and the extendable `close` event is not emitted**. A [`Sheet`](/reference/items/Sheet/) keeps its scroll position while it is hidden, so it is in place at once on the next `open()`. To play the leave transitions with a form, close through the component instead:
+
+<!-- prettier-ignore-start -->
+```html {2}
+<dialog data-component="Action Dialog"
+  data-on:submit.prevent="Dialog.close()">
+  <form method="dialog">
+    <button>Close</button>
+  </form>
+</dialog>
+```
+<!-- prettier-ignore-end -->
+
 ## Properties
 
 ### `dialog`
@@ -116,7 +139,7 @@ Emitted when the dialog starts opening, after the native dialog is painted and b
 Emitted when the dialog starts closing, before the leave transitions run and before the native dialog hides.
 
 ::: warning A `<dialog>` also fires a native `close`
-The platform fires its own `close` event on the element once it has hidden, with no `detail`. It shares the name of the extendable one and arrives **after** the choreography. A listener that reads `detail.waitUntil` has to check it is there — a plain `event.detail?.waitUntil` guard is enough.
+The platform fires its own `close` event on the element once it has hidden, with no `detail`. It shares the name of the extendable one and arrives **after** the choreography. It is the only one of the two when [the browser closes the dialog](#when-the-browser-closes-the-dialog). A listener that reads `detail.waitUntil` has to check it is there — a plain `event.detail?.waitUntil` guard is enough.
 :::
 
 ## Extending the lifecycle with `waitUntil`

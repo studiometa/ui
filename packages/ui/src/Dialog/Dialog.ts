@@ -77,6 +77,18 @@ export class Dialog extends withKey(Base)<DialogProps> {
   __releaseScroll: (() => void) | null = null;
 
   /**
+   * Whether `open()` ran and nothing has cleaned up after it yet.
+   * @private
+   */
+  __needsCleanUp = false;
+
+  /**
+   * What had the focus when `open()` started to trap it by hand.
+   * @private
+   */
+  __focusedBefore: Element | null = null;
+
+  /**
    * The in-flight `close()` run, so concurrent calls await the same
    * choreography instead of racing it.
    *
@@ -87,6 +99,12 @@ export class Dialog extends withKey(Base)<DialogProps> {
    * @private
    */
   __closing: Promise<void> | null = null;
+
+  /**
+   * Stop waiting for the choreography of the in-flight `close()` run.
+   * @private
+   */
+  __abandonClosing: (() => void) | null = null;
 
   transitionChildren: ChildrenCollection<Transition> =
     this.$watchChildren<Transition>('Transition');
@@ -168,10 +186,15 @@ export class Dialog extends withKey(Base)<DialogProps> {
       return;
     }
 
+    // The browser can have closed the dialog without its `close` event having
+    // arrived yet: what the previous `open()` holds would leak.
+    this.__onNativeClose();
+
     if (this.$options.modal) {
       this.$el.showModal();
     } else {
       if (this.$options.trapFocus) {
+        this.__focusedBefore = document.activeElement;
         saveActiveElement();
       }
       this.$el.show();
@@ -180,6 +203,11 @@ export class Dialog extends withKey(Base)<DialogProps> {
     if (this.$options.scrollLock) {
       this.__releaseScroll = lockScroll();
     }
+
+    // Not an `onClose()` method: a subclass that declares one for the
+    // extendable event would silently replace the clean-up.
+    this.$el.addEventListener('close', this.__onNativeClose);
+    this.__needsCleanUp = true;
 
     // The native dialog is already painted: only this promise waits. The
     // helper dispatches synchronously, so both mechanisms start in this tick.
@@ -194,9 +222,15 @@ export class Dialog extends withKey(Base)<DialogProps> {
       return;
     }
 
-    this.__closing ??= this.__close().finally(() => {
-      this.__closing = null;
-    });
+    if (!this.__closing) {
+      const closing = this.__close().finally(() => {
+        // A native close can have let a later run start before this one ends.
+        if (this.__closing === closing) {
+          this.__closing = null;
+        }
+      });
+      this.__closing = closing;
+    }
 
     return this.__closing;
   }
@@ -205,27 +239,96 @@ export class Dialog extends withKey(Base)<DialogProps> {
    * Run the closing choreography: announce the extendable `close` event and
    * run every transition child's `leave()`, await both — the dialog stays
    * painted while they play — then hide the native dialog and clean up.
+   *
+   * When the browser closes the dialog in the meantime, there is nothing left
+   * to wait for: a CSS transition in a hidden dialog never ends.
    * @private
    */
   async __close(): Promise<void> {
-    await Promise.all([
-      emitExtendable(this.$el, 'close'),
-      ...this.transitions.map((transition) => transition.leave()),
+    let isAbandoned = false;
+    const abandoned = new Promise<void>((resolve) => {
+      this.__abandonClosing = () => {
+        isAbandoned = true;
+        resolve();
+      };
+    });
+
+    await Promise.race([
+      abandoned,
+      Promise.all([
+        emitExtendable(this.$el, 'close'),
+        ...this.transitions.map((transition) => transition.leave()),
+      ]),
     ]);
+
+    // `__onNativeClose()` has cleaned up, and the dialog may be open again.
+    if (isAbandoned) {
+      return;
+    }
+
     this.$el.close();
 
     if (!this.$options.modal && this.$options.trapFocus) {
       untrapFocus();
     }
 
+    this.__cleanUp();
+  }
+
+  /**
+   * Clean up when the browser has closed the dialog without `close()`: a
+   * `<form method="dialog">`, a direct `el.close()` or a forced close request.
+   *
+   * The state tells the native `close` event from the extendable one, which has
+   * the same name: this dialog is still open when `close()` dispatches its
+   * event or when a dialog inside this one bubbles its own, and closed when the
+   * native event arrives. After `close()`, there is nothing left to clean up.
+   * @private
+   */
+  __onNativeClose = (): void => {
+    if (this.$el.open || !this.__needsCleanUp) {
+      return;
+    }
+
+    this.__cleanUp();
+
+    // The browser gives the focus back itself. This forgets the saved element,
+    // and must not take the focus from where the page has moved it since.
+    if (
+      !this.$options.modal &&
+      this.$options.trapFocus &&
+      [this.__focusedBefore, document.body, null].includes(document.activeElement)
+    ) {
+      untrapFocus();
+    }
+
+    if (this.__closing) {
+      this.__abandonClosing?.();
+      this.__closing = null;
+      return;
+    }
+
+    // Too late to be seen, but the children must not stay in their entered
+    // state: the next `open()` enters them again.
+    for (const transition of this.transitions) {
+      void transition.leave();
+    }
+  };
+
+  /**
+   * Release what `open()` holds on the page.
+   * @private
+   */
+  __cleanUp(): void {
+    this.__needsCleanUp = false;
+    this.$el.removeEventListener('close', this.__onNativeClose);
     this.__releaseScroll?.();
     this.__releaseScroll = null;
   }
 
   /** A dialog unmounted while open still owes the page its scroll. */
   unmounted(): void {
-    this.__releaseScroll?.();
-    this.__releaseScroll = null;
+    this.__cleanUp();
   }
 
   toggle(): Promise<void> {
