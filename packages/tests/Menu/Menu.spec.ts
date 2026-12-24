@@ -101,7 +101,7 @@ describe('Menu', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('false');
 
     menu.open();
-    menu.keyed({ ESC: true, ENTER: false, isUp: true } as never);
+    await userEvent.keyboard('{Escape}');
     expect(btn.getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -156,13 +156,17 @@ describe('Menu', () => {
     expect(menu.menuList?.isOpen).toBe(false);
   });
 
-  it('closes on Escape', async () => {
+  it('closes on Escape, when the key goes down', async () => {
     const { menu } = await render();
     menu.open();
 
-    menu.keyed({ ESC: true, ENTER: false, isUp: true } as never);
-
+    await userEvent.keyboard('{Escape>}');
     expect(menu.menuList?.isOpen).toBe(false);
+
+    // The release of the key is not for a menu opened since.
+    menu.open();
+    await userEvent.keyboard('{/Escape}');
+    expect(menu.menuList?.isOpen).toBe(true);
   });
 
   it('toggles on Enter when the button has focus, in hover mode', async () => {
@@ -379,7 +383,7 @@ describe('Menu', () => {
 
     it('does not depend on the order the menus were mounted in', async () => {
       const { top, sub, focus } = await renderNested();
-      // The parent now receives the key after its submenu.
+      // The parent is now mounted after its submenu.
       top.$unmount();
       await top.$mount();
       top.open();
@@ -415,15 +419,43 @@ describe('Menu', () => {
       expect(top.menuList?.isOpen).toBe(false);
     });
 
-    it('closes each of two independent menus', async () => {
+    it('closes the last opened of two independent menus', async () => {
+      const a = await render();
+      const b = await render();
+      b.menu.open();
+      a.menu.open();
+
+      await userEvent.keyboard('{Escape}');
+      expect([a.menu.menuList?.isOpen, b.menu.menuList?.isOpen]).toEqual([false, true]);
+
+      await userEvent.keyboard('{Escape}');
+      expect(b.menu.menuList?.isOpen).toBe(false);
+    });
+
+    it('gives the key to the menu behind one that is closed another way or unmounted', async () => {
+      const a = await render();
+      const b = await render();
+      const c = await render();
+      a.menu.open();
+      b.menu.open();
+      c.menu.open();
+      b.menu.menuList?.close();
+      c.menu.$unmount();
+
+      await userEvent.keyboard('{Escape}');
+      expect(a.menu.menuList?.isOpen).toBe(false);
+    });
+
+    it('returns to the front when it opens again', async () => {
       const a = await render();
       const b = await render();
       a.menu.open();
       b.menu.open();
+      a.menu.close();
+      a.menu.open();
 
       await userEvent.keyboard('{Escape}');
-
-      expect([a.menu.menuList?.isOpen, b.menu.menuList?.isOpen]).toEqual([false, false]);
+      expect([a.menu.menuList?.isOpen, b.menu.menuList?.isOpen]).toEqual([false, true]);
     });
   });
 

@@ -10,6 +10,7 @@ import type {
   KeyProps,
 } from '@studiometa/js-toolkit';
 import { defaultScheduler } from '@studiometa/js-toolkit/defaultScheduler';
+import { onEscape } from '@studiometa/js-toolkit/utils/onEscape';
 import { MenuBtn } from './MenuBtn.js';
 import { MenuList } from './MenuList.js';
 
@@ -50,6 +51,13 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
    */
   __ignoreEnter = false;
 
+  /**
+   * Takes this menu out of the shared Escape order, where it is only while its
+   * own list is open.
+   * @private
+   */
+  __releaseEscape: (() => void) | null = null;
+
   menuBtns: ChildrenCollection<MenuBtn> = this.$watchChildren<MenuBtn>('MenuBtn', {
     added: (btn) => {
       if (btn.$closest('Menu') === this) {
@@ -86,18 +94,13 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
     return Boolean(this.menuBtn?.isHover || this.menuList?.isHover);
   }
 
-  keyed({ ENTER, ESC, isUp, triggered }: KeyProps): void {
+  keyed({ ENTER, isUp, triggered }: KeyProps): void {
     const isBtnFocused = document.activeElement === this.menuBtn?.$el;
 
     if (!isUp) {
       if (ENTER && triggered === 1) {
         this.__ignoreEnter = !isBtnFocused;
       }
-      return;
-    }
-
-    if (ESC) {
-      this.__closeInnermost();
       return;
     }
 
@@ -159,7 +162,7 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
   }
 
   onMenuListItemsOpen({ target }: DelegatedEvent<MenuList>): void {
-    this.__updateExpanded(target);
+    this.__syncWithList(target);
 
     for (const list of this.menuLists) {
       if (!list.$el.contains(target.$el)) {
@@ -169,7 +172,7 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
   }
 
   onMenuListItemsClose({ target }: DelegatedEvent<MenuList>): void {
-    this.__updateExpanded(target);
+    this.__syncWithList(target);
   }
 
   close(): void {
@@ -184,38 +187,32 @@ export class Menu<T extends BaseProps = BaseProps> extends withKey(Base)<MenuPro
     void this.menuList?.toggle();
   }
 
-  /**
-   * Close the deepest open level only, so each Escape goes one level up.
-   *
-   * Every `Menu` receives the key, in no guaranteed order. Only the outermost
-   * one acts, for its whole tree: a parent deciding for itself could see its
-   * submenu already closed by the same press, and close too.
-   * @private
-   */
-  __closeInnermost(): void {
-    if (this.$closest('Menu')) {
-      return;
-    }
-
-    const opened = [this, ...this.$query<Menu>('Menu')].filter((menu) => menu.menuList?.isOpen);
-
-    for (const menu of opened) {
-      if (!opened.some((other) => other !== menu && menu.$el.contains(other.$el))) {
-        menu.close();
-      }
-    }
+  /** A menu unmounted while open must not keep the Escape key. */
+  unmounted(): void {
+    this.__releaseEscape?.();
+    this.__releaseEscape = null;
   }
 
   /**
-   * Sync `aria-expanded` on the button when `list` is this `Menu`'s own list.
-   * The list emits on every open and close, whatever closed it: Escape, an
-   * outside click, a sibling or a parent list.
+   * Follow the state of `list` when it is this `Menu`'s own list: the
+   * `aria-expanded` of the button, and the place in the shared Escape order.
+   * The list emits on every open and close, whatever opened or closed it. A
+   * submenu opens after its parent, so Escape closes one level per press.
    * @private
    */
-  __updateExpanded(list: MenuList): void {
-    if (list.$closest('Menu') === this) {
-      this.menuBtn?.$el.setAttribute('aria-expanded', String(list.isOpen));
+  __syncWithList(list: MenuList): void {
+    if (list.$closest('Menu') !== this) {
+      return;
     }
+
+    this.menuBtn?.$el.setAttribute('aria-expanded', String(list.isOpen));
+    this.__releaseEscape?.();
+    this.__releaseEscape = list.isOpen
+      ? onEscape(
+          () => this.close(),
+          () => Boolean(this.menuList?.isOpen),
+        )
+      : null;
   }
 
   /** @private */
