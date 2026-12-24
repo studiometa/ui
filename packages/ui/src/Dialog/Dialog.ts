@@ -146,8 +146,15 @@ export class Dialog extends withKey(Base)<DialogProps> {
    *
    * Escape gets here through `__requestClose()`. The browser still sends its own
    * event for the requests that have no key, like the back gesture on Android.
+   *
+   * Only the event of the dialog itself is a request to close: a file input
+   * sends a bubbling `cancel` when the user dismisses its picker.
    */
   onCancel(event: Event): void {
+    if (event.target !== this.$el) {
+      return;
+    }
+
     event.preventDefault();
     void this.close();
   }
