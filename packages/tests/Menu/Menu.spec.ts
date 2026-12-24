@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { getInstance, registerComponents } from '@studiometa/js-toolkit';
-import { resetDom, settle } from '@studiometa/js-toolkit/test';
+import { mount, resetDom, settle } from '@studiometa/js-toolkit/test';
 import { Menu } from '#private/Menu/Menu.js';
 import { MenuBtn } from '#private/Menu/MenuBtn.js';
 import { MenuList } from '#private/Menu/MenuList.js';
@@ -230,5 +231,127 @@ describe('Menu', () => {
       'false',
       'false',
     ]);
+  });
+
+  describe('focus on close', () => {
+    async function renderNested() {
+      const root = await mount(`
+        <div data-component="Menu" id="top">
+          <button data-component="MenuBtn" id="top-btn">Top</button>
+          <ul data-component="MenuList">
+            <li><a href="#" id="top-link">Link</a></li>
+            <li>
+              <div data-component="Menu" id="sub">
+                <button data-component="MenuBtn" id="sub-btn">Sub</button>
+                <ul data-component="MenuList"><li><a href="#" id="sub-link">Deep</a></li></ul>
+              </div>
+            </li>
+          </ul>
+        </div>
+        <button id="outside">Outside</button>`);
+      return {
+        root,
+        top: getInstance<Menu>(root.querySelector('#top')!, 'Menu')!,
+        sub: getInstance<Menu>(root.querySelector('#sub')!, 'Menu')!,
+        focus: (id: string) => root.querySelector<HTMLElement>(`#${id}`)!.focus(),
+      };
+    }
+
+    it('returns the focus to the button on Escape from inside the list', async () => {
+      const { top, focus } = await renderNested();
+      focus('top-btn');
+      await userEvent.keyboard('{Enter}');
+      expect(top.menuList?.isOpen).toBe(true);
+      await userEvent.keyboard('{Tab}');
+      expect(document.activeElement?.id).toBe('top-link');
+
+      await userEvent.keyboard('{Escape}');
+
+      expect(top.menuList?.isOpen).toBe(false);
+      expect(document.activeElement?.id).toBe('top-btn');
+    });
+
+    it('returns the focus to the button that stays visible when nested lists close too', async () => {
+      const { top, sub, focus } = await renderNested();
+      top.open();
+      sub.open();
+      focus('sub-link');
+
+      await userEvent.keyboard('{Escape}');
+
+      expect([top.menuList?.isOpen, sub.menuList?.isOpen]).toEqual([false, false]);
+      expect(document.activeElement?.id).toBe('top-btn');
+    });
+
+    it('does not go through the button of a nested menu that closes with its parent', async () => {
+      const { root, top, sub, focus } = await renderNested();
+      top.open();
+      sub.open();
+      focus('sub-link');
+      const visited: string[] = [];
+      root.addEventListener('focusin', (event) => visited.push((event.target as HTMLElement).id));
+
+      top.close();
+
+      expect(visited).toEqual(['top-btn']);
+    });
+
+    it('returns the focus to the button of the nested menu when only that one closes', async () => {
+      const { top, sub, focus } = await renderNested();
+      top.open();
+      sub.open();
+      focus('sub-link');
+
+      sub.close();
+
+      expect(top.menuList?.isOpen).toBe(true);
+      expect(document.activeElement?.id).toBe('sub-btn');
+    });
+
+    it('leaves the focus alone when it is already outside the list', async () => {
+      const { root, top, focus } = await renderNested();
+      top.open();
+      focus('top-link');
+
+      await userEvent.click(root.querySelector('#outside')!);
+      expect(top.menuList?.isOpen).toBe(false);
+      expect(document.activeElement?.id).toBe('outside');
+
+      top.open();
+      await userEvent.keyboard('{Escape}');
+      expect(top.menuList?.isOpen).toBe(false);
+      expect(document.activeElement?.id).toBe('outside');
+    });
+
+    it('releases the focus when the button cannot take it', async () => {
+      const { root, top, focus } = await renderNested();
+      top.open();
+      focus('top-link');
+      root.querySelector<HTMLButtonElement>('#top-btn')!.disabled = true;
+
+      top.close();
+
+      expect(document.activeElement).toBe(document.body);
+    });
+
+    it('does not reopen in hover mode when Enter on an item closes the menu', async () => {
+      const root = await mount(`
+        <div data-component="Menu" data-option-mode="hover">
+          <button data-component="MenuBtn" id="btn">Toggle</button>
+          <ul data-component="MenuList"><li><button id="item">Item</button></li></ul>
+        </div>`);
+      const menu = getInstance<Menu>(root.firstElementChild as HTMLElement, 'Menu')!;
+      const item = root.querySelector<HTMLElement>('#item')!;
+      item.addEventListener('click', () => menu.close());
+      menu.open();
+      item.focus();
+
+      await userEvent.keyboard('{Enter}');
+      expect(document.activeElement?.id).toBe('btn');
+      expect(menu.menuList?.isOpen).toBe(false);
+
+      await userEvent.keyboard('{Enter}');
+      expect(menu.menuList?.isOpen).toBe(true);
+    });
   });
 });

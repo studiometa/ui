@@ -93,7 +93,7 @@ describe('MenuList', () => {
     expect(nested.isOpen).toBe(false);
   });
 
-  it('blurs the focused element within it when it closes', async () => {
+  it('releases the focus within it when it closes without a menu button to give it to', async () => {
     const { outer, outerLink } = await render();
     outer.open();
     outerLink.focus();
@@ -101,7 +101,67 @@ describe('MenuList', () => {
 
     outer.close();
 
-    expect(document.activeElement).not.toBe(outerLink);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('restores the authored tabindex on open, across several cycles', async () => {
+    const root = await mount(`
+      <ul data-component="MenuList">
+        <li><button id="removed" tabindex="-1">Out of the tab sequence</button></li>
+        <li><button id="ordered" tabindex="2">Ordered</button></li>
+        <li><button id="plain">Plain</button></li>
+      </ul>`);
+    const list = getInstance<MenuList>(root.querySelector('ul')!, 'MenuList')!;
+    function tabIndexes(): Array<string | null> {
+      return [...root.querySelectorAll('button')].map((btn) => btn.getAttribute('tabindex'));
+    }
+
+    for (let cycle = 0; cycle < 2; cycle += 1) {
+      expect(tabIndexes()).toEqual(['-1', '-1', '-1']);
+      // Closing a closed list again must not record our own `-1`.
+      list.close();
+      list.__updateTabIndexes('close');
+      list.open();
+      expect(tabIndexes()).toEqual(['-1', '2', null]);
+      list.close();
+    }
+  });
+
+  it('keeps the tabindex of items added after the mount', async () => {
+    const { outer } = await render();
+    function add(tabindex: string): HTMLElement {
+      const item = document.createElement('button');
+      item.setAttribute('tabindex', tabindex);
+      outer.$el.append(item);
+      return item;
+    }
+
+    const addedClosed = add('-1');
+    outer.open();
+    expect(addedClosed.getAttribute('tabindex')).toBe('-1');
+
+    const addedOpen = add('3');
+    outer.close();
+    expect(addedOpen.getAttribute('tabindex')).toBe('-1');
+    outer.open();
+    expect(addedOpen.getAttribute('tabindex')).toBe('3');
+  });
+
+  it('keeps the authored tabindex when a nested list mounts after its parent', async () => {
+    const root = await mount(`
+      <ul data-component="MenuList" id="outer">
+        <li><ul id="late"><li><button tabindex="2">Item</button></li></ul></li>
+      </ul>`);
+    const late = root.querySelector<HTMLElement>('#late')!;
+    const button = root.querySelector('button')!;
+    // The outer list owned the item until now, and has already closed it.
+    expect(button.getAttribute('tabindex')).toBe('-1');
+
+    late.setAttribute('data-component', 'MenuList');
+    await waitFor(() => Boolean(getInstance(late, 'MenuList')));
+    getInstance<MenuList>(late, 'MenuList')!.open();
+
+    expect(button.getAttribute('tabindex')).toBe('2');
   });
 
   it('toggles between open and closed', async () => {

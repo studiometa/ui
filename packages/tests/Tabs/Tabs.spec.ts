@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { getInstance, registerComponents } from '@studiometa/js-toolkit';
 import { captureDiagnostics, mount, resetDom, waitFor } from '@studiometa/js-toolkit/test';
 import { Tabs } from '#private/Tabs/Tabs.js';
@@ -17,6 +18,8 @@ interface TabsOptions {
   transitionOn?: number;
   /** Which tab the markup says is selected. */
   selected?: number;
+  /** Which tabs are natively `disabled`. */
+  disabled?: number[];
   /** Drop the `aria-label` naming the tab list. */
   unnamed?: boolean;
   /** Drop the `list` ref entirely. */
@@ -28,6 +31,7 @@ function tabsHtml({
   listAttributes = '',
   transitionOn = -1,
   selected = 0,
+  disabled = [],
   unnamed = false,
   withoutList = false,
 }: TabsOptions = {}): string {
@@ -35,7 +39,7 @@ function tabsHtml({
   const buttons = indexes
     .map(
       (index) =>
-        `<button data-ref="btn[]" aria-selected="${index === selected}">Tab ${index}</button>`,
+        `<button data-ref="btn[]" aria-selected="${index === selected}"${disabled.includes(index) ? ' disabled' : ''}>Tab ${index}</button>`,
     )
     .join('');
   const panels = indexes
@@ -188,6 +192,116 @@ describe('The Tabs component', () => {
 
     btn[1].click();
     expect(tabs.currentIndex).toBe(1);
+  });
+
+  describe('with disabled tabs', () => {
+    /** The index of the focused tab, `-1` when the focus is elsewhere. */
+    function focused(tabs: Tabs): number {
+      return tabs.$refs.btn.indexOf(document.activeElement as HTMLElement);
+    }
+
+    function tabStops(tabs: Tabs): number[] {
+      return tabs.$refs.btn.flatMap((btn, index) => (btn.tabIndex === 0 ? [index] : []));
+    }
+
+    it.each([
+      ['horizontal', '', 'ArrowRight', 'ArrowLeft'],
+      ['vertical', 'aria-orientation="vertical"', 'ArrowDown', 'ArrowUp'],
+    ])('skips them with the %s arrow keys.', async (_, listAttributes, next, previous) => {
+      const tabs = await render({ listAttributes, disabled: [1] });
+      tabs.$refs.btn[0].focus();
+
+      await userEvent.keyboard(`{${next}}`);
+      expect([focused(tabs), tabs.currentIndex]).toEqual([2, 2]);
+      expect(tabs.$refs.content.map((panel) => panel.hidden)).toEqual([true, true, false]);
+      expect(tabStops(tabs)).toEqual([2]);
+
+      await userEvent.keyboard(`{${previous}}`);
+      expect([focused(tabs), tabs.currentIndex]).toEqual([0, 0]);
+      expect(tabStops(tabs)).toEqual([0]);
+    });
+
+    it('skips them when wrapping.', async () => {
+      const tabs = await render({ selected: 1, disabled: [0] });
+      tabs.$refs.btn[1].focus();
+
+      await userEvent.keyboard('{ArrowLeft}');
+      expect([focused(tabs), tabs.currentIndex]).toEqual([2, 2]);
+      await userEvent.keyboard('{ArrowRight}');
+      expect([focused(tabs), tabs.currentIndex]).toEqual([1, 1]);
+    });
+
+    it('goes to the first and last enabled tabs with Home and End.', async () => {
+      const first = await render({ selected: 2, disabled: [0] });
+      first.$refs.btn[2].focus();
+      await userEvent.keyboard('{Home}');
+      expect([focused(first), first.currentIndex]).toEqual([1, 1]);
+
+      const last = await render({ disabled: [2] });
+      last.$refs.btn[0].focus();
+      await userEvent.keyboard('{End}');
+      expect([focused(last), last.currentIndex]).toEqual([1, 1]);
+    });
+
+    it('skips them without selecting under manual activation.', async () => {
+      const tabs = await render({
+        attributes: 'data-option-activation="manual"',
+        disabled: [1],
+      });
+      tabs.$refs.btn[0].focus();
+
+      await userEvent.keyboard('{ArrowRight}');
+      expect([focused(tabs), tabs.currentIndex]).toEqual([2, 0]);
+      expect(tabStops(tabs)).toEqual([2]);
+
+      await userEvent.keyboard('{Enter}');
+      expect(tabs.currentIndex).toBe(2);
+    });
+
+    it('keeps the list reachable when the selected tab is disabled.', async () => {
+      const tabs = await render({ selected: 2, disabled: [0, 2] });
+      // The markup decides what is selected; only the tab stop moves.
+      expect(tabs.currentIndex).toBe(2);
+      expect(tabs.$refs.content.map((panel) => panel.hidden)).toEqual([true, true, false]);
+      expect(tabStops(tabs)).toEqual([1]);
+
+      await userEvent.keyboard('{Tab}');
+      expect(focused(tabs)).toBe(1);
+      await userEvent.keyboard('{Enter}');
+      expect(tabs.currentIndex).toBe(1);
+    });
+
+    it('starts on the first enabled tab when the markup selects none.', async () => {
+      const tabs = await render({ selected: -1, disabled: [0] });
+      expect(tabs.currentIndex).toBe(1);
+      expect(tabStops(tabs)).toEqual([1]);
+    });
+
+    it('never selects them from a method.', async () => {
+      const tabs = await render({ disabled: [1] });
+
+      await tabs.goTo(1);
+      expect(tabs.currentIndex).toBe(0);
+      tabs.focusTab(1);
+      expect(tabs.currentIndex).toBe(0);
+      expect(tabStops(tabs)).toEqual([0]);
+
+      await tabs.goNext();
+      expect(tabs.currentIndex).toBe(2);
+      await tabs.goPrev();
+      expect(tabs.currentIndex).toBe(0);
+    });
+
+    it('stays put when every tab is disabled.', async () => {
+      const tabs = await render({ selected: 1, disabled: [0, 1, 2] });
+
+      press(tabs.$refs.btn[1], 'ArrowRight');
+      press(tabs.$refs.btn[1], 'End');
+      await tabs.goNext();
+      await tabs.goPrev();
+
+      expect(tabs.currentIndex).toBe(1);
+    });
   });
 
   it('runs a panel’s transitions instead of the removed `styles` option.', async () => {

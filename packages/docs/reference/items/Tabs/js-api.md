@@ -18,6 +18,8 @@ Required by the pattern. Give it an `aria-label` or an `aria-labelledby`: withou
 
 The tab buttons. Each one receives `role="tab"`, an `aria-controls` pointing at its panel, an `aria-selected` and a roving `tabindex`. Use native `<button>` elements: `Enter` and `Space` activation is the platform's, not this component's.
 
+Add the native `disabled` attribute to a button to disable its tab. See [Disabled tabs](#disabled-tabs).
+
 ### `content[]`
 
 The tab panels. Each one receives `role="tabpanel"`, an `aria-labelledby` pointing at its tab, `tabindex="0"` so its content stays reachable, and the `hidden` property when it is not the selected panel.
@@ -41,7 +43,18 @@ Automatic is the default because every panel is already in the markup. Use `manu
 
 ## Which tab starts selected
 
-The first `btn` ref carrying `aria-selected="true"`, or the first one. This is a convention rather than an option: the markup already has to say which tab is selected for the server-rendered page to be correct before the component mounts.
+The first `btn` ref carrying `aria-selected="true"`, or the first enabled one. This is a convention rather than an option: the markup already has to say which tab is selected for the server-rendered page to be correct before the component mounts.
+
+## Disabled tabs
+
+A tab whose button has the native `disabled` attribute cannot take the focus, so the component never selects it:
+
+- the arrow keys, <kbd>Home</kbd>, <kbd>End</kbd>, `goNext()` and `goPrev()` skip it;
+- `goTo()` and `focusTab()` do nothing when the index they receive is the one of a disabled tab.
+
+Only the markup can start on a disabled tab, with `aria-selected="true"`. Its panel is shown, and the next enabled tab takes the place of the selected one in the page's tab sequence.
+
+The `disabled` state is read on each interaction, so a tab can be enabled at any time. When you disable the selected tab, select another one first: the component does not watch the attribute.
 
 ## Styling and animating
 
@@ -78,20 +91,20 @@ To animate a panel, nest a [`Transition`](/reference/items/Transition/) or a [`V
 - Parameters: `index` (number) — wrapped into `0…length - 1`
 - Returns: `Promise<void>`
 
-Select a tab. Resolves once the leaving and entering transitions are done.
+Select a tab. Resolves once the leaving and entering transitions are done. Does nothing when the tab is [disabled](#disabled-tabs).
 
 ### `goNext()` / `goPrev()`
 
 - Returns: `Promise<void>`
 
-Select the next or previous tab, wrapping at both ends.
+Select the next or previous enabled tab, wrapping at both ends.
 
 ### `focusTab(index)`
 
 - Parameters: `index` (number)
 - Returns: `void`
 
-Move the focus onto a tab, selecting it too under automatic activation. This is what the arrow keys call.
+Move the focus onto a tab, selecting it too under automatic activation. This is what the arrow keys call. Does nothing when the tab is [disabled](#disabled-tabs).
 
 ## Properties
 
@@ -127,13 +140,13 @@ Emitted when a tab stops being the selected one, before its panel's transitions 
 
 ## Keyboard interaction
 
-| Key                                 | Action                                                           |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| <kbd>→</kbd> / <kbd>←</kbd>         | Move the focus to the next / previous tab, wrapping (horizontal) |
-| <kbd>↓</kbd> / <kbd>↑</kbd>         | The same, when the list is `aria-orientation="vertical"`         |
-| <kbd>Home</kbd> / <kbd>End</kbd>    | Move the focus to the first / last tab                           |
-| <kbd>Enter</kbd> / <kbd>Space</kbd> | Select the focused tab                                           |
-| <kbd>Tab</kbd>                      | Leave the tab list for the selected panel                        |
+| Key                                 | Action                                                                   |
+| ----------------------------------- | ------------------------------------------------------------------------ |
+| <kbd>→</kbd> / <kbd>←</kbd>         | Move the focus to the next / previous enabled tab, wrapping (horizontal) |
+| <kbd>↓</kbd> / <kbd>↑</kbd>         | The same, when the list is `aria-orientation="vertical"`                 |
+| <kbd>Home</kbd> / <kbd>End</kbd>    | Move the focus to the first / last enabled tab                           |
+| <kbd>Enter</kbd> / <kbd>Space</kbd> | Select the focused tab                                                   |
+| <kbd>Tab</kbd>                      | Leave the tab list for the selected panel                                |
 
 ## Types
 
