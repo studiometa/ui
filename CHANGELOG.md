@@ -4,6 +4,40 @@ All notable changes to this project will be documented in this file. Each pull r
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 2.1.0 - 2026-12-24
+
+### Added
+
+- **Dialog, Menu:** share one `Escape` order with every open surface of the page, through `onEscape()` of `@studiometa/js-toolkit`: one press closes only the last opened one, and your own surfaces can join the order ([#778])
+
+### Changed
+
+- **Menu:** close only the innermost open level on `Escape` instead of every nested level at once, one press per level ([#775])
+- **Menu:** close the menu when `Tab` or `Shift+Tab` moves the focus out of it, without moving the focus back ([#775])
+- **Menu:** act on `Escape` when the key goes down instead of when it is released ([#778])
+- **Menu:** close only the last opened of several independent menus on `Escape` ([#778])
+- **Dialog, Menu:** close an open menu before the modal dialog that contains it, and close a dialog opened over a menu without closing the menu ([#778])
+- **Dialog:** play the leave transitions of a modal dialog to the end when `Escape` is held or pressed again ([#778])
+
+### Fixed
+
+- **Tabs:** skip the disabled tabs with the arrow keys, `Home`, `End`, `goNext()` and `goPrev()`, ignore them in `goTo()` and `focusTab()`, and always keep an enabled tab in the tab sequence ([#774])
+- **Menu, MenuList:** return the focus to the menu button when a list closes with the focus inside it, instead of dropping it on `<body>` ([#774])
+- **MenuList:** restore the authored `tabindex` of the items when the list opens instead of removing it ([#774])
+- **Dialog:** close a non-modal dialog that traps the focus on `Escape`, through `close()`. A non-modal dialog with `data-option-no-trap-focus` still ignores the key ([#775])
+- **Tabs:** follow the reading direction with the horizontal arrow keys: in a right to left list, `ArrowLeft` goes to the next tab and `ArrowRight` to the previous one ([#775])
+- **Dialog:** unlock the page scroll, release the focus trap and reset the transition children when the browser closes the dialog without `close()`, for example with a `<form method="dialog">` ([#777])
+- **Dialog:** keep `close()` working after the browser closes the dialog during its leave transitions ([#777])
+
+### Dependencies
+
+- Require `@studiometa/js-toolkit` `^4.2.0` ([#778])
+
+[#774]: https://github.com/studiometa/ui/pull/774
+[#775]: https://github.com/studiometa/ui/pull/775
+[#777]: https://github.com/studiometa/ui/pull/777
+[#778]: https://github.com/studiometa/ui/pull/778
+
 ## 2.0.2 - 2026-12-23
 
 ### Fixed
